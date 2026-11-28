@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<!--
+  Sierpincar LINEスタンプ制作ツール集 (Portal)
+  LINE STORE: https://store.line.me/stickershop/author/6779133/ja
+  YouTube:    https://www.youtube.com/@Sierpincar-q5v
+-->
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LINEスタンプ制作ツール集 | Sierpincar</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #283548;
+      --border: #3b4b63;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --primary: #06c755;
+      --primary-hover: #05b04b;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", "Yu Gothic UI", "Meiryo", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 20px;
+      line-height: 1.6;
+    }
+    .container {
+      width: 100%;
+      max-width: 920px;
+    }
+    header {
+      text-align: center;
+      margin-bottom: 36px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(6, 199, 85, 0.14);
+      border: 1px solid rgba(6, 199, 85, 0.4);
+      color: #4ade80;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+    h1 {
+      font-size: 28px;
+      font-weight: 800;
+      margin-bottom: 8px;
+      letter-spacing: 0.02em;
+    }
+    .subtitle {
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+    .tools-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 20px;
+      margin-bottom: 32px;
+    }
+    .tool-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+      transition: transform 0.18s ease, border-color 0.18s ease;
+    }
+    .tool-card:hover {
+      transform: translateY(-3px);
+      border-color: #60a5fa;
+    }
+    .tool-icon {
+      font-size: 32px;
+      line-height: 1;
+    }
+    .tool-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: #fff;
+    }
+    .tool-desc {
+      font-size: 13px;
+      color: var(--text-muted);
+      flex: 1;
+    }
+    .feature-list {
+      list-style: none;
+      font-size: 12.5px;
+      color: #cbd5e1;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      background: var(--surface-2);
+      padding: 12px 14px;
+      border-radius: 10px;
+    }
+    .open-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      text-decoration: none;
+      color: #fff;
+      transition: filter 0.15s, background 0.15s;
+      margin-top: 4px;
+    }
+    .open-btn.blue { background: var(--accent); }
+    .open-btn.blue:hover { background: var(--accent-hover); }
+    .open-btn.green { background: var(--primary); }
+    .open-btn.green:hover { background: var(--primary-hover); }
+
+    .privacy-box {
+      background: rgba(59, 130, 246, 0.08);
+      border: 1px solid rgba(59, 130, 246, 0.25);
+      border-radius: 12px;
+      padding: 14px 18px;
+      font-size: 12.5px;
+      color: #cbd5e1;
+      text-align: center;
+      margin-bottom: 24px;
+    }
+    footer {
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .links {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .link-btn {
+      display: inline-flex;
+      align-items: center;
+      padding: 6px 14px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: #93c5fd;
+      text-decoration: none;
+      font-size: 12.5px;
+      font-weight: 600;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .link-btn:hover {
+      background: var(--surface-2);
+      border-color: #60a5fa;
+      color: #dbeafe;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="badge">無料・登録不要・ブラウザ完結</div>
+      <h1>LINEスタンプ制作ツール集</h1>
+      <p class="subtitle">動くスタンプ（APNG）＆通常スタンプの仕上げ・審査規格チェックをブラウザだけで完結</p>
+    </header>
+
+    <div class="tools-grid">
+      <article class="tool-card">
+        <div class="tool-icon">🧽</div>
+        <h2 class="tool-title">APNG 背景透過・1ドット消しゴム</h2>
+        <p class="tool-desc">
+          すでに出来上がったAPNG / PNGをそのまま開いて、透過の消し残りや細かいチリを1ドット単位で修正できるツールです。
+        </p>
+        <ul class="feature-list">
+          <li>✔ 1px消しゴム / 矩形消し / マジック消し / 復元ブラシ</li>
+          <li>✔ 全フレーム一括適用＆切り口への2px白フチ補完</li>
+          <li>✔ LINEトーク色・黒背景チェック＆1MB判定 / 256色軽量化</li>
+        </ul>
+        <a class="open-btn blue" href="./eraser.html">🧽 消しゴムツールを開く</a>
+      </article>
+
+      <article class="tool-card">
+        <div class="tool-icon">🎬</div>
+        <h2 class="tool-title">LINEスタンプ＆APNG 一括チェック＆最適化</h2>
+        <p class="tool-desc">
+          ZIPファイルや複数画像を丸ごと読み込み、LINE審査基準チェックから偶数化・再生時間調整・1MB圧縮・ZIP書き出しまで一括で行えます。
+        </p>
+        <ul class="feature-list">
+          <li>✔ 通常スタンプ(370×320) / 動くスタンプ(320×270) / main・tab自動判別</li>
+          <li>✔ ZIP丸ごと読み込み＆すべて一括最適化してZIP保存</li>
+          <li>✔ 7色背景プレビュー・ホイール拡大縮小・フレーム一覧表示</li>
+        </ul>
+        <a class="open-btn green" href="./optimizer.html">🚀 一括チェック＆最適化を開く</a>
+      </article>
+    </div>
+
+    <div class="privacy-box">
+      🔒 <strong>画像はすべてお使いのブラウザ内のみで処理されます。</strong>外部サーバーに画像が送信されることはありません。<br>
+      個人・商用スタンプ制作ともに無料でご自由にお使いいただけます（※個人制作のため動作保証・個別サポートはございません）。
+    </div>
+
+    <footer>
+      <div style="font-weight: 700; color: var(--text);">Created by Sierpincar</div>
+      <div class="links">
+        <a class="link-btn" href="https://store.line.me/stickershop/author/6779133/ja" target="_blank" rel="noopener noreferrer">LINEスタンプ一覧</a>
+        <a class="link-btn" href="https://www.youtube.com/@Sierpincar-q5v" target="_blank" rel="noopener noreferrer">YouTubeチャンネル</a>
+      </div>
+    </footer>
+  </div>
+</body>
+</html>

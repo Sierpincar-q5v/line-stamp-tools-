@@ -1,0 +1,2779 @@
+<!DOCTYPE html>
+<!--
+  LINE動くスタンプ APNG一括チェック＆最適化ツール (APNG Batch Studio)
+  Created by Sierpincar
+  LINE STORE: https://store.line.me/stickershop/author/6779133/ja
+  YouTube:    https://www.youtube.com/@Sierpincar-q5v
+  ※画像はブラウザ内のみで処理（外部送信なし） / 個人・商用スタンプ制作ともに利用可
+-->
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LINE動くスタンプ APNG一括チェック＆最適化ツール</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎬</text></svg>">
+  
+  <!-- Libraries (pako: zlib, UPNG: APNG engine, JSZip: Batch zip export) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pako/2.1.0/pako.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/upng-js@2.1.0/UPNG.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #334155;
+      --border: #475569;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --primary: #06c755; /* LINE Green */
+      --primary-hover: #05b04b;
+      --accent: #38bdf8;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --success: #10b981;
+      --line-chat-bg: #8cabd9; /* LINE default chat blue */
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    header {
+      height: 54px;
+      flex-shrink: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 16px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      gap: 12px;
+    }
+
+    .logo-area {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .logo-icon {
+      font-size: 20px;
+      background: rgba(6, 199, 85, 0.15);
+      border: 1px solid var(--primary);
+      border-radius: 8px;
+      padding: 3px 7px;
+      flex-shrink: 0;
+    }
+
+    h1 {
+      font-size: 15px;
+      font-weight: 700;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .subtitle {
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .btn-header {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 7px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .btn-header:hover:not(:disabled) {
+      background: #475569;
+    }
+
+    .btn-header:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-header.primary {
+      background: #2563eb;
+      border-color: #3b82f6;
+      color: #fff;
+    }
+
+    .btn-header.primary:hover:not(:disabled) {
+      background: #1d4ed8;
+    }
+
+    .app-body {
+      flex: 1;
+      min-height: 0;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Dropzone (inside Preview Box on empty state) */
+    .dropzone {
+      position: absolute;
+      inset: 16px;
+      z-index: 10;
+      border: 2px dashed var(--border);
+      border-radius: 12px;
+      background: rgba(30, 41, 59, 0.78);
+      padding: 24px 18px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--primary);
+      background: rgba(6, 199, 85, 0.12);
+    }
+
+    .dropzone input[type="file"] {
+      display: none;
+    }
+
+    .dropzone-icon {
+      font-size: 40px;
+      margin-bottom: 2px;
+    }
+
+    .dropzone-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .dropzone-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .dropzone-badge {
+      margin-top: 6px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 9999px;
+      background: rgba(6, 199, 85, 0.12);
+      border: 1px solid rgba(6, 199, 85, 0.35);
+      color: #4ade80;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    /* Main 4-Column 16:9 Grid */
+    .main-grid {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 235px minmax(300px, 1fr) 255px 400px;
+      gap: 10px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .card-scroll {
+      overflow-y: auto;
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--surface-2);
+      flex-shrink: 0;
+      gap: 8px;
+    }
+
+    /* Preview section */
+    .preview-box {
+      width: 100%;
+      flex: 1;
+      min-height: 200px;
+      border-radius: 10px;
+      display: flex;
+      position: relative;
+      overflow: auto;
+      margin-bottom: 10px;
+      border: 1px solid var(--border);
+      background-color: #0b1120;
+      padding: 20px;
+      user-select: none;
+    }
+
+    .preview-box.pannable {
+      cursor: grab;
+    }
+
+    .preview-box.panning {
+      cursor: grabbing;
+    }
+
+    .preview-stage {
+      margin: auto;
+      position: relative;
+      flex-shrink: 0;
+      outline: 1.5px dashed rgba(255, 255, 255, 0.55);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+      transition: background-color 0.2s;
+      line-height: 0;
+    }
+
+    .preview-stage.bg-line { background-color: #8cabd9; }
+    .preview-stage.bg-white { background-color: #ffffff; }
+    .preview-stage.bg-gray { background-color: #8e949e; }
+    .preview-stage.bg-dark { background-color: #18181b; }
+    .preview-stage.bg-pink { background-color: #f4b4cc; }
+    .preview-stage.bg-mint { background-color: #9be3c2; }
+    .preview-stage.bg-check {
+      background-color: #d4d4d8;
+      background-image: linear-gradient(45deg, #a1a1aa 25%, transparent 25%),
+                        linear-gradient(-45deg, #a1a1aa 25%, transparent 25%),
+                        linear-gradient(45deg, transparent 75%, #a1a1aa 75%),
+                        linear-gradient(-45deg, transparent 75%, #a1a1aa 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0px;
+    }
+
+    .preview-canvas {
+      display: block;
+      image-rendering: pixelated;
+    }
+
+    .preview-badge-layer {
+      position: sticky;
+      top: 0;
+      left: 0;
+      height: 0;
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    .preview-badge-layer .pill {
+      position: absolute;
+      top: -12px;
+      left: -12px;
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(4px);
+    }
+
+    .zoom-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .zoom-btn {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 5px;
+      padding: 2px 7px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .zoom-btn:hover {
+      background: #475569;
+    }
+
+    .zoom-val {
+      min-width: 38px;
+      text-align: center;
+      font-family: monospace;
+      color: var(--text);
+      font-weight: 700;
+    }
+
+    .bg-selector {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 10px;
+      flex-shrink: 0;
+    }
+
+    .bg-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 8px;
+      border-radius: 7px;
+      border: 2px solid var(--border);
+      background: var(--bg);
+      color: var(--text-muted);
+      font-size: 11px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.15s;
+    }
+
+    .bg-btn:hover {
+      border-color: #94a3b8;
+      color: #fff;
+    }
+
+    .bg-btn.active {
+      border-color: var(--primary);
+      background: rgba(6, 199, 85, 0.16);
+      color: #fff;
+      box-shadow: 0 0 0 2px rgba(6, 199, 85, 0.35);
+    }
+
+    .bg-chip {
+      width: 14px;
+      height: 14px;
+      border-radius: 4px;
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      flex-shrink: 0;
+      display: inline-block;
+    }
+
+    .chip-line { background: #8cabd9; }
+    .chip-white { background: #ffffff; border-color: #94a3b8; }
+    .chip-gray { background: #8e949e; }
+    .chip-dark { background: #18181b; }
+    .chip-pink { background: #f4b4cc; }
+    .chip-mint { background: #9be3c2; }
+    .chip-check {
+      background-color: #e4e4e7;
+      background-image: linear-gradient(45deg, #71717a 25%, transparent 25%),
+                        linear-gradient(-45deg, #71717a 25%, transparent 25%),
+                        linear-gradient(45deg, transparent 75%, #71717a 75%),
+                        linear-gradient(-45deg, transparent 75%, #71717a 75%);
+      background-size: 8px 8px;
+      background-position: 0 0, 0 4px, 4px -4px, -4px 0px;
+    }
+
+    /* Animation Controls */
+    .playback-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--surface-2);
+      padding: 6px 10px;
+      border-radius: 8px;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-shrink: 0;
+    }
+
+    .ctrl-btn {
+      background: none;
+      border: none;
+      color: var(--text);
+      cursor: pointer;
+      font-size: 14px;
+      padding: 3px 7px;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .ctrl-btn:hover {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .time-slider {
+      flex: 1;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .frame-counter {
+      font-size: 11px;
+      font-family: monospace;
+      color: var(--text-muted);
+      min-width: 48px;
+      text-align: right;
+    }
+
+    /* Status Checklist */
+    .spec-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 12px;
+    }
+
+    .spec-table tr {
+      border-bottom: 1px solid var(--surface-2);
+    }
+
+    .spec-table td {
+      padding: 6px 6px;
+      font-size: 12px;
+    }
+
+    .spec-table td:first-child {
+      color: var(--text-muted);
+      width: 118px;
+    }
+
+    .spec-val {
+      font-weight: 600;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-size: 10.5px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .pill-ok {
+      background: rgba(16, 185, 129, 0.15);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    .pill-ng {
+      background: rgba(239, 68, 68, 0.15);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.3);
+    }
+
+    .pill-warn {
+      background: rgba(245, 158, 11, 0.15);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.3);
+    }
+
+    /* Optimize Panel */
+    .optimize-options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .opt-group {
+      background: var(--surface-2);
+      padding: 8px 10px;
+      border-radius: 8px;
+    }
+
+    .opt-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+      display: block;
+    }
+
+    .opt-select, .opt-input {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: #fff;
+      padding: 5px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+    }
+
+    .btn-optimize {
+      width: 100%;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+
+    .btn-optimize:hover {
+      background: var(--primary-hover);
+      box-shadow: 0 4px 12px rgba(6, 199, 85, 0.35);
+    }
+
+    .btn-optimize:disabled {
+      background: var(--surface-2);
+      color: var(--text-muted);
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    /* Result Comparison */
+    .result-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      background: rgba(6, 199, 85, 0.06);
+      border: 1px solid rgba(6, 199, 85, 0.3);
+      border-radius: 10px;
+      display: none;
+    }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .result-stat {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .result-stat strong {
+      font-size: 12.5px;
+      color: #fff;
+      display: block;
+      margin-top: 1px;
+    }
+
+    .btn-download {
+      width: 100%;
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      padding: 9px;
+      border-radius: 7px;
+      font-weight: 600;
+      font-size: 12.5px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-download:hover {
+      background: #1d4ed8;
+    }
+
+    /* Frame List Table (Dedicated Vertical Column) */
+    .frame-table-wrapper {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .frame-table {
+      width: 100%;
+      font-size: 11px;
+      border-collapse: collapse;
+    }
+
+    .frame-table th {
+      background: var(--surface-2);
+      padding: 6px 5px;
+      text-align: left;
+      position: sticky;
+      top: 0;
+      color: var(--text-muted);
+      font-size: 10.5px;
+      z-index: 2;
+    }
+
+    .frame-table td {
+      padding: 4px 5px;
+      border-bottom: 1px solid var(--surface-2);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .frame-table tr:hover td {
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .frame-table tr.active-frame td {
+      background: rgba(6, 199, 85, 0.16);
+      color: #fff;
+    }
+
+    .thumb-cell img {
+      width: 24px;
+      height: 24px;
+      object-fit: contain;
+      background: rgba(255,255,255,0.08);
+      border-radius: 4px;
+      vertical-align: middle;
+    }
+
+    /* Left Column Queue list */
+    .queue-list {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      padding-right: 2px;
+    }
+
+    .queue-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+      flex-shrink: 0;
+    }
+
+    .queue-item:hover {
+      border-color: #94a3b8;
+    }
+
+    .queue-item.selected {
+      border-color: var(--primary);
+      background: rgba(6, 199, 85, 0.1);
+    }
+
+    .queue-thumb {
+      width: 40px;
+      height: 40px;
+      background: rgba(255,255,255,0.06);
+      border-radius: 5px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+
+    .queue-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .queue-name {
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: #fff;
+    }
+
+    .queue-meta {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      line-height: 1.35;
+    }
+
+    /* Spinner */
+    .spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      display: inline-block;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .btn-batch-zip {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 7px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background 0.15s;
+    }
+
+    .btn-batch-zip:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn-batch-zip:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    /* Right Column Bottom Guide & Credit */
+    .side-info-wrap {
+      margin-top: auto;
+      padding-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .usage-box {
+      padding-top: 10px;
+      border-top: 1px solid var(--surface-2);
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.55;
+    }
+
+    .usage-box strong {
+      color: var(--text);
+      font-size: 11.5px;
+      display: block;
+      margin-bottom: 3px;
+    }
+
+    .credit-box {
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 11.5px;
+      color: var(--text-muted);
+      line-height: 1.55;
+    }
+
+    .credit-author {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+
+    .credit-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .credit-link {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 5px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: #7dd3fc;
+      text-decoration: none;
+      font-size: 11px;
+      font-weight: 600;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .credit-link:hover {
+      background: var(--surface-2);
+      border-color: var(--accent);
+      color: #bae6fd;
+    }
+
+    .credit-note {
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.55;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-left: 8px;
+      flex-shrink: 0;
+    }
+    .nav-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 9px;
+      border-radius: 6px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: #7dd3fc;
+      text-decoration: none;
+      font-size: 11.5px;
+      font-weight: 600;
+      transition: background 0.15s, border-color 0.15s;
+      white-space: nowrap;
+    }
+    .nav-link:hover {
+      background: var(--surface-2);
+      border-color: var(--accent);
+      color: #bae6fd;
+    }
+
+    .margin-guide-overlay {
+      position: absolute;
+      inset: 10px;
+      border: 1.5px dashed rgba(244, 63, 94, 0.9);
+      pointer-events: none;
+      display: none;
+      z-index: 4;
+      box-sizing: border-box;
+    }
+
+    .zoom-btn.toggle-active {
+      background: #4c1d2e;
+      border-color: #f43f5e;
+      color: #fda4af;
+    }
+
+    .queue-filter-bar {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+    .qfilter-btn {
+      flex: 1;
+      min-width: 0;
+      padding: 4px 6px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+    .qfilter-btn:hover {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+    .qfilter-btn.active {
+      background: var(--surface-2);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .qfilter-btn.has-ng {
+      border-color: rgba(248, 113, 113, 0.55);
+      color: #fca5a5;
+    }
+    .qfilter-btn.has-ng.active {
+      background: rgba(239, 68, 68, 0.22);
+      border-color: #f87171;
+      color: #fecaca;
+    }
+
+    .quick-asset-box {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--surface-2);
+    }
+    .quick-asset-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .btn-asset {
+      padding: 7px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .btn-asset:hover:not(:disabled) {
+      background: var(--surface-2);
+      border-color: var(--accent);
+    }
+    .btn-asset:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Batch Report Modal */
+    .report-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 16px;
+    }
+    .report-modal-backdrop.open {
+      display: flex;
+    }
+    .report-modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      width: min(680px, 100%);
+      max-height: 85vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+      overflow: hidden;
+    }
+    .report-modal-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .report-modal-header h2 {
+      margin: 0;
+      font-size: 15px;
+      color: #4ade80;
+    }
+    .report-summary {
+      padding: 12px 18px;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      font-size: 12px;
+    }
+    .report-stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    .report-stat-card .lbl {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+    .report-stat-card .val {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .report-table-wrap {
+      overflow-y: auto;
+      padding: 10px 18px;
+      flex: 1;
+    }
+    .report-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    .report-table th, .report-table td {
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--surface-2);
+      text-align: left;
+    }
+    .report-table th {
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 11px;
+    }
+    .report-row-fixed {
+      background: rgba(16, 185, 129, 0.08);
+    }
+    .report-modal-footer {
+      padding: 12px 18px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    @media (max-width: 1100px) {
+      body { height: auto; overflow: auto; }
+      header { height: auto; flex-wrap: wrap; padding: 10px 14px; }
+      .main-grid { grid-template-columns: 1fr; }
+      .queue-list { max-height: 220px; }
+      .preview-box { min-height: 280px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo-area">
+      <div class="logo-icon">🎬</div>
+      <div style="min-width:0;">
+        <h1>LINEスタンプ＆APNG 一括チェック＆最適化ツール</h1>
+        <div class="subtitle">通常スタンプ (370×320) ・ 動くスタンプ (320×270) の審査規格チェック・ZIP一括最適化</div>
+      </div>
+      <nav class="nav-links" aria-label="ツール切替">
+        <a class="nav-link" href="index.html">🏠 トップ</a>
+        <a class="nav-link" href="eraser.html">🧽 消しゴムツールへ</a>
+      </nav>
+    </div>
+    <div class="header-actions">
+      <input type="file" id="fileInput" accept=".png,image/png,.zip,application/zip,application/x-zip-compressed" multiple hidden>
+      <button class="btn-header primary" id="btnOpenFiles">📂 ファイル / ZIP を開く</button>
+      <button class="btn-batch-zip" id="btnBatchOptimizeZip" style="display: none;">
+        🚀 すべて一括最適化してZIP保存
+      </button>
+      <button class="btn-header" id="btnDownloadAllZip" style="display: none;">
+        📦 ZIP保存
+      </button>
+      <button class="btn-header" id="btnClearQueue" style="display: none; color: var(--text-muted);">
+        🗑 クリア
+      </button>
+    </div>
+  </header>
+
+  <div class="app-body">
+    <!-- Main 4-Column Workspace (Always visible) -->
+    <div class="main-grid" id="workspace">
+      <!-- Column 1: Queue List -->
+      <div class="card" id="queueSection">
+        <div class="card-title">
+          <span>読み込み済み (<span id="queueCount">0</span>件)</span>
+          <span style="font-size:10.5px; color:var(--text-muted); font-weight:normal;">D&amp;Dで追加可</span>
+        </div>
+        <div class="queue-filter-bar" id="queueFilterBar">
+          <button class="qfilter-btn active" data-filter="all" id="qfAll">すべて (0)</button>
+          <button class="qfilter-btn" data-filter="ok" id="qfOk">✅ OK (0)</button>
+          <button class="qfilter-btn" data-filter="ng" id="qfNg">❌ NG (0)</button>
+        </div>
+        <div class="queue-list" id="queueList"></div>
+      </div>
+
+      <!-- Column 2: Preview & Frames -->
+      <div class="card">
+        <div class="card-title">
+          <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+            <span>プレビュー</span>
+            <span id="activeFileName" style="font-size: 12px; color: var(--text-muted); font-weight: normal; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></span>
+          </div>
+          <div class="zoom-bar" title="プレビュー上でホイール操作でも拡大・縮小できます">
+            <button class="zoom-btn" id="btnMarginGuide" title="上下左右10pxの推奨余白ガイド枠を表示">📏 10px余白</button>
+            <button class="zoom-btn" id="btnZoomOut">-</button>
+            <span class="zoom-val" id="zoomVal">100%</span>
+            <button class="zoom-btn" id="btnZoomIn">+</button>
+            <button class="zoom-btn" id="btnZoom100">1:1</button>
+            <button class="zoom-btn" id="btnZoomFit">全体</button>
+          </div>
+        </div>
+
+        <div class="preview-box" id="previewBox">
+          <!-- Dropzone inside Preview Box (empty state) -->
+          <div class="dropzone" id="dropzone">
+            <div class="dropzone-icon">📥</div>
+            <div class="dropzone-title">APNG / PNG または ZIP ファイルをここにドロップ</div>
+            <div class="dropzone-desc">またはクリックして選択（複数ファイル・ZIP丸ごとの一括読み込みに対応）</div>
+            <div class="dropzone-badge">
+              <span>●</span> 通常・動くスタンプ / 1MB / ZIP一括対応
+            </div>
+          </div>
+          <div class="preview-badge-layer" id="previewBadgeLayer" style="display: none;">
+            <span class="pill pill-ok" id="badgeResolution">-</span>
+          </div>
+          <div class="preview-stage bg-line" id="previewStage" style="display: none;">
+            <canvas class="preview-canvas" id="previewCanvas"></canvas>
+            <div class="margin-guide-overlay" id="marginGuideOverlay"></div>
+          </div>
+        </div>
+
+        <div class="bg-selector">
+          <button class="bg-btn active" data-bg="bg-line"><span class="bg-chip chip-line"></span>LINE青</button>
+          <button class="bg-btn" data-bg="bg-white"><span class="bg-chip chip-white"></span>白</button>
+          <button class="bg-btn" data-bg="bg-gray"><span class="bg-chip chip-gray"></span>グレー</button>
+          <button class="bg-btn" data-bg="bg-dark"><span class="bg-chip chip-dark"></span>黒</button>
+          <button class="bg-btn" data-bg="bg-pink"><span class="bg-chip chip-pink"></span>ピンク</button>
+          <button class="bg-btn" data-bg="bg-mint"><span class="bg-chip chip-mint"></span>ミント</button>
+          <button class="bg-btn" data-bg="bg-check"><span class="bg-chip chip-check"></span>市松</button>
+        </div>
+
+        <div class="playback-controls" style="margin-bottom: 0;">
+          <button class="ctrl-btn" id="btnPlayPause" title="再生/一時停止">⏸</button>
+          <button class="ctrl-btn" id="btnPrevFrame" title="前のフレーム">⏮</button>
+          <input type="range" class="time-slider" id="frameSlider" min="0" max="0" value="0">
+          <button class="ctrl-btn" id="btnNextFrame" title="次のフレーム">⏭</button>
+          <div class="frame-counter" id="frameCounter">0 / 0</div>
+        </div>
+      </div>
+
+      <!-- Column 3: Frame List (Vertical) -->
+      <div class="card">
+        <div class="card-title">
+          <span>フレーム一覧</span>
+          <span id="frameListBadge" style="font-size:11px; color:var(--text-muted); font-weight:normal;">0 コマ</span>
+        </div>
+        <div class="frame-table-wrapper">
+          <table class="frame-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>画像</th>
+                <th>サイズ</th>
+                <th>時間</th>
+                <th>累積</th>
+              </tr>
+            </thead>
+            <tbody id="frameTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Column 4: Inspector & Optimizer -->
+      <div class="card card-scroll">
+        <div class="card-title">
+          <span>規格チェック (審査基準)</span>
+          <span class="pill" id="overallStatusPill">判定中</span>
+        </div>
+
+        <table class="spec-table">
+          <tbody>
+            <tr>
+              <td>画像種別</td>
+              <td>
+                <div class="spec-val">
+                  <span id="valImageRole">-</span>
+                  <span class="pill" id="statusImageRole">判定中</span>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td>ファイルサイズ</td>
+              <td>
+                <div class="spec-val">
+                  <span id="valFileSize">-</span>
+                  <span class="pill" id="statusFileSize">判定中</span>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td>画像サイズ</td>
+              <td>
+                <div class="spec-val">
+                  <span id="valDimensions">-</span>
+                  <span class="pill" id="statusDimensions">判定中</span>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td>偶数ピクセル</td>
+              <td>
+                <div class="spec-val">
+                  <span id="valEvenPixel">-</span>
+                  <span class="pill" id="statusEvenPixel">判定中</span>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td>総再生時間</td>
+              <td>
+                <div class="spec-val">
+                  <span id="valDuration">-</span>
+                  <span class="pill" id="statusDuration">判定中</span>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td>ループ回数</td>
+              <td>
+                <div class="spec-val">
+                  <span id="valLoopCount">-</span>
+                  <span class="pill" id="statusLoopCount">判定中</span>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td>フレーム数</td>
+              <td>
+                <div class="spec-val">
+                  <span id="valFrameCount">-</span>
+                  <span class="pill" id="statusFrameCount">判定中</span>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <!-- Optimizer Configuration -->
+        <div class="card-title" style="margin-top: 6px;">
+          <span>自動最適化設定</span>
+        </div>
+
+        <div class="optimize-options">
+          <div class="opt-group">
+            <label class="opt-label">目標再生時間 (合計)</label>
+            <select class="opt-select" id="optTargetDuration">
+              <option value="auto" selected>自動 (最も近い整数秒: 1〜4秒)</option>
+              <option value="1">ちょうど 1 秒</option>
+              <option value="2">ちょうど 2 秒</option>
+              <option value="3">ちょうど 3 秒</option>
+              <option value="4">ちょうど 4 秒</option>
+            </select>
+          </div>
+
+          <div class="opt-group">
+            <label class="opt-label">ループ回数</label>
+            <select class="opt-select" id="optLoopCount">
+              <option value="auto" selected>自動判定 (1〜4回)</option>
+              <option value="1">1 回 (ループなし)</option>
+              <option value="2">2 回</option>
+              <option value="3">3 回</option>
+              <option value="4">4 回</option>
+            </select>
+          </div>
+
+          <div class="opt-group">
+            <label class="opt-label">偶数サイズ補正</label>
+            <select class="opt-select" id="optFixEven">
+              <option value="pad" selected>透明パディング追加 (推奨)</option>
+              <option value="none">補正しない</option>
+            </select>
+          </div>
+
+          <div class="opt-group">
+            <label class="opt-label">1MB以下への圧縮</label>
+            <select class="opt-select" id="optCompress">
+              <option value="auto" selected>自動 (画質優先で1MB以下)</option>
+              <option value="lossless">可逆圧縮のみ (劣化ゼロ)</option>
+              <option value="256">256色パレット (高品質)</option>
+              <option value="128">128色パレット (強圧縮)</option>
+            </select>
+          </div>
+        </div>
+
+        <button class="btn-optimize" id="btnOptimize" disabled>
+          <span>🚀 この画像をLINE規格へ最適化</span>
+        </button>
+
+        <!-- Result Box -->
+        <div class="result-box" id="resultBox">
+          <div id="resultTitle" style="font-weight: 700; color: #4ade80; margin-bottom: 6px; font-size: 12.5px;">
+            🎉 最適化が完了しました！LINE審査基準をクリアしました
+          </div>
+          <div class="result-grid">
+            <div class="result-stat">
+              容量変化:
+              <strong id="resFileSize">-</strong>
+            </div>
+            <div class="result-stat">
+              再生時間:
+              <strong id="resDuration">-</strong>
+            </div>
+            <div class="result-stat">
+              画像サイズ:
+              <strong id="resDimensions">-</strong>
+            </div>
+            <div class="result-stat">
+              ループ設定:
+              <strong id="resLoop">-</strong>
+            </div>
+          </div>
+          <button class="btn-download" id="btnDownload">
+            <span id="btnDownloadText">💾 この最適化済み画像をダウンロード</span>
+          </button>
+        </div>
+
+        <div class="quick-asset-box">
+          <div style="font-size:11px; font-weight:700; color:var(--text);">表示中の画像からメイン・タブ画像を生成</div>
+          <div style="font-size:10.5px; color:var(--text-muted); margin-top:2px;">現在のプレビューフレームを規格サイズに自動リサイズしてPNG保存</div>
+          <div class="quick-asset-row">
+            <button class="btn-asset" id="btnGenMain" disabled title="240×240px の main.png を生成してダウンロード">🖼️ main.png (240×240)</button>
+            <button class="btn-asset" id="btnGenTab" disabled title="96×74px の tab.png を生成してダウンロード">🏷️ tab.png (96×74)</button>
+          </div>
+        </div>
+
+        <div class="side-info-wrap">
+          <div class="usage-box">
+            <strong>使い方・仕様:</strong>
+            ・APNG / PNG / ZIP を画面にドロップして一括読み込み<br>
+            ・通常スタンプ(370×320) / 動くスタンプ(320×270) / main・tab を自動判別<br>
+            ・ホイールで拡大/縮小、フレーム一覧クリックで一時停止確認<br>
+            ・上部の「🚀 すべて一括最適化してZIP保存」で全画像をまとめて最適化
+          </div>
+
+          <div class="credit-box">
+            <div class="credit-author">Created by Sierpincar</div>
+            <div class="credit-links">
+              <a class="credit-link" href="https://store.line.me/stickershop/author/6779133/ja" target="_blank" rel="noopener noreferrer">LINEスタンプ</a>
+              <a class="credit-link" href="https://www.youtube.com/@Sierpincar-q5v" target="_blank" rel="noopener noreferrer">YouTube</a>
+            </div>
+            <div class="credit-note">
+              ※画像はブラウザ内のみで処理（外部送信されません／初回ライブラリ読み込みのみネット接続が必要）。個人・商用スタンプ制作ともにご自由にお使いいただけます。個人制作の無料ツールのため、動作保証・個別サポートはございません。
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Batch Optimization Report Modal -->
+  <div class="report-modal-backdrop" id="batchReportModal" role="dialog" aria-modal="true" aria-labelledby="reportModalTitle">
+    <div class="report-modal">
+      <div class="report-modal-header">
+        <h2 id="reportModalTitle">🎉 一括最適化レポート（ビフォー／アフター）</h2>
+        <button class="btn-header" id="btnCloseReport">✕ 閉じる</button>
+      </div>
+      <div class="report-summary" id="reportSummary"></div>
+      <div class="report-table-wrap">
+        <table class="report-table">
+          <thead>
+            <tr>
+              <th>ファイル名</th>
+              <th>変更前</th>
+              <th>変更後</th>
+              <th>削減率</th>
+              <th>判定</th>
+            </tr>
+          </thead>
+          <tbody id="reportTableBody"></tbody>
+        </table>
+      </div>
+      <div class="report-modal-footer">
+        <button class="btn-header primary" id="btnRedownloadBatchZip">📦 最適化済みZIPを再ダウンロード</button>
+        <button class="btn-header" id="btnCloseReportFooter">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // LINE Creators Market limits
+    const MAX_FILE_BYTES = 1000000; // 余裕を見た1MB安全基準 (1,000,000 bytes ≒ 976.6KB)
+
+    // State
+    const state = {
+      files: [],
+      currentIndex: -1,
+      currentApng: null,
+      isPlaying: false,
+      animTimer: null,
+      currentFrameIndex: 0,
+      optimizedBlob: null,
+      optimizedFilename: "",
+      sourceZipName: "",
+      queueFilter: "all",
+      showMarginGuide: false,
+      lastBatchZipBlob: null,
+      lastBatchZipName: ""
+    };
+
+    // DOM Elements
+    const dropzone = document.getElementById('dropzone');
+    const fileInput = document.getElementById('fileInput');
+    const workspace = document.getElementById('workspace');
+    const previewCanvas = document.getElementById('previewCanvas');
+    const ctx = previewCanvas.getContext('2d');
+    const previewBox = document.getElementById('previewBox');
+    const previewStage = document.getElementById('previewStage');
+    const zoomVal = document.getElementById('zoomVal');
+    const btnZoomOut = document.getElementById('btnZoomOut');
+    const btnZoomIn = document.getElementById('btnZoomIn');
+    const btnZoom100 = document.getElementById('btnZoom100');
+    const btnZoomFit = document.getElementById('btnZoomFit');
+    const btnMarginGuide = document.getElementById('btnMarginGuide');
+    const marginGuideOverlay = document.getElementById('marginGuideOverlay');
+    const qfAll = document.getElementById('qfAll');
+    const qfOk = document.getElementById('qfOk');
+    const qfNg = document.getElementById('qfNg');
+    const btnGenMain = document.getElementById('btnGenMain');
+    const btnGenTab = document.getElementById('btnGenTab');
+    const batchReportModal = document.getElementById('batchReportModal');
+    const reportModalTitle = document.getElementById('reportModalTitle');
+    const reportSummary = document.getElementById('reportSummary');
+    const reportTableBody = document.getElementById('reportTableBody');
+    const btnCloseReport = document.getElementById('btnCloseReport');
+    const btnCloseReportFooter = document.getElementById('btnCloseReportFooter');
+    const btnRedownloadBatchZip = document.getElementById('btnRedownloadBatchZip');
+    let previewZoom = 1;
+    let zoomInitialized = false;
+    const activeFileName = document.getElementById('activeFileName');
+    const btnPlayPause = document.getElementById('btnPlayPause');
+    const btnPrevFrame = document.getElementById('btnPrevFrame');
+    const btnNextFrame = document.getElementById('btnNextFrame');
+    const frameSlider = document.getElementById('frameSlider');
+    const frameCounter = document.getElementById('frameCounter');
+    const frameTableBody = document.getElementById('frameTableBody');
+    const badgeResolution = document.getElementById('badgeResolution');
+
+    // Inspector Elements
+    const valImageRole = document.getElementById('valImageRole');
+    const statusImageRole = document.getElementById('statusImageRole');
+    const valFileSize = document.getElementById('valFileSize');
+    const statusFileSize = document.getElementById('statusFileSize');
+    const valDimensions = document.getElementById('valDimensions');
+    const statusDimensions = document.getElementById('statusDimensions');
+    const valEvenPixel = document.getElementById('valEvenPixel');
+    const statusEvenPixel = document.getElementById('statusEvenPixel');
+    const valDuration = document.getElementById('valDuration');
+    const statusDuration = document.getElementById('statusDuration');
+    const valLoopCount = document.getElementById('valLoopCount');
+    const statusLoopCount = document.getElementById('statusLoopCount');
+    const valFrameCount = document.getElementById('valFrameCount');
+    const statusFrameCount = document.getElementById('statusFrameCount');
+    const overallStatusPill = document.getElementById('overallStatusPill');
+
+    // Optimizer Elements
+    const optTargetDuration = document.getElementById('optTargetDuration');
+    const optLoopCount = document.getElementById('optLoopCount');
+    const optFixEven = document.getElementById('optFixEven');
+    const optCompress = document.getElementById('optCompress');
+    const btnOptimize = document.getElementById('btnOptimize');
+    const resultBox = document.getElementById('resultBox');
+    const resultTitle = document.getElementById('resultTitle');
+    const resFileSize = document.getElementById('resFileSize');
+    const resDuration = document.getElementById('resDuration');
+    const resDimensions = document.getElementById('resDimensions');
+    const resLoop = document.getElementById('resLoop');
+    const btnDownload = document.getElementById('btnDownload');
+
+    // Queue Elements
+    const queueSection = document.getElementById('queueSection');
+    const queueList = document.getElementById('queueList');
+    const queueCount = document.getElementById('queueCount');
+    const btnBatchOptimizeZip = document.getElementById('btnBatchOptimizeZip');
+    const btnDownloadAllZip = document.getElementById('btnDownloadAllZip');
+    const btnClearQueue = document.getElementById('btnClearQueue');
+
+    // Dropzone & Global D&D Events
+    const btnOpenFiles = document.getElementById('btnOpenFiles');
+    btnOpenFiles.addEventListener('click', () => fileInput.click());
+    dropzone.addEventListener('click', () => fileInput.click());
+
+    document.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropzone.classList.add('dragover');
+    });
+    document.addEventListener('dragleave', (e) => {
+      if (e.relatedTarget === null) dropzone.classList.remove('dragover');
+    });
+    document.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropzone.classList.remove('dragover');
+      if (e.dataTransfer?.files?.length > 0) {
+        handleFiles(Array.from(e.dataTransfer.files));
+      }
+    });
+    fileInput.addEventListener('change', () => {
+      if (fileInput.files.length > 0) {
+        handleFiles(Array.from(fileInput.files));
+        fileInput.value = '';
+      }
+    });
+
+    // Background switchers
+    document.querySelectorAll('.bg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.bg-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        previewStage.className = 'preview-stage ' + btn.dataset.bg;
+      });
+    });
+
+    function updateMarginGuideOverlay() {
+      if (!state.showMarginGuide || !state.currentApng || state.currentApng.width <= 20 || state.currentApng.height <= 20) {
+        marginGuideOverlay.style.display = 'none';
+        return;
+      }
+      const insetPx = Math.max(1, Math.round(10 * previewZoom));
+      marginGuideOverlay.style.inset = `${insetPx}px`;
+      marginGuideOverlay.style.display = 'block';
+    }
+
+    btnMarginGuide.addEventListener('click', () => {
+      state.showMarginGuide = !state.showMarginGuide;
+      btnMarginGuide.classList.toggle('toggle-active', state.showMarginGuide);
+      updateMarginGuideOverlay();
+    });
+
+    // Zoom controls (Buttons + Mouse Wheel around cursor) & Drag Pan
+    function applyPreviewZoom(z, clientX = null, clientY = null) {
+      const oldZoom = previewZoom;
+      const newZoom = Math.max(0.25, Math.min(6, Math.round(z * 100) / 100));
+
+      let anchor = null;
+      if (state.currentApng && previewStage.style.display !== 'none') {
+        const boxRect = previewBox.getBoundingClientRect();
+        const stageRect = previewStage.getBoundingClientRect();
+        const cx = clientX !== null ? clientX : (boxRect.left + boxRect.width / 2);
+        const cy = clientY !== null ? clientY : (boxRect.top + boxRect.height / 2);
+        anchor = {
+          mx: cx - boxRect.left,
+          my: cy - boxRect.top,
+          offsetX: cx - stageRect.left,
+          offsetY: cy - stageRect.top,
+          ratio: newZoom / oldZoom
+        };
+      }
+
+      previewZoom = newZoom;
+      zoomVal.textContent = `${Math.round(previewZoom * 100)}%`;
+      if (state.currentApng) {
+        previewCanvas.style.width = `${Math.round(state.currentApng.width * previewZoom)}px`;
+        previewCanvas.style.height = `${Math.round(state.currentApng.height * previewZoom)}px`;
+      }
+      updateMarginGuideOverlay();
+
+      if (anchor) {
+        const boxRect = previewBox.getBoundingClientRect();
+        const newStageRect = previewStage.getBoundingClientRect();
+        const stageLeftInContent = (newStageRect.left - boxRect.left) + previewBox.scrollLeft;
+        const stageTopInContent = (newStageRect.top - boxRect.top) + previewBox.scrollTop;
+        previewBox.scrollLeft = stageLeftInContent + (anchor.offsetX * anchor.ratio) - anchor.mx;
+        previewBox.scrollTop = stageTopInContent + (anchor.offsetY * anchor.ratio) - anchor.my;
+      }
+    }
+
+    function fitPreviewZoom() {
+      if (!state.currentApng) return;
+      const pad = 48;
+      const availW = Math.max(120, previewBox.clientWidth - pad);
+      const availH = Math.max(120, previewBox.clientHeight - pad);
+      const fit = Math.min(availW / state.currentApng.width, availH / state.currentApng.height);
+      // Snap to clean zoom, capped at 2.0x on initial fit so small images don't over-blur
+      const clamped = Math.max(0.5, Math.min(2.0, Math.floor(fit * 4) / 4));
+      applyPreviewZoom(clamped || 1);
+    }
+
+    btnZoomIn.addEventListener('click', () => applyPreviewZoom(previewZoom + 0.25));
+    btnZoomOut.addEventListener('click', () => applyPreviewZoom(previewZoom - 0.25));
+    btnZoom100.addEventListener('click', () => applyPreviewZoom(1));
+    btnZoomFit.addEventListener('click', fitPreviewZoom);
+
+    previewBox.addEventListener('wheel', (e) => {
+      if (!state.currentApng) return;
+      e.preventDefault();
+      const step = previewZoom >= 2 ? 0.5 : 0.25;
+      applyPreviewZoom(previewZoom + (e.deltaY < 0 ? step : -step), e.clientX, e.clientY);
+    }, { passive: false });
+
+    // Drag-to-pan inside previewBox
+    let isPreviewPanning = false;
+    let previewPanStart = { x: 0, y: 0, scrollLeft: 0, scrollTop: 0 };
+
+    previewBox.addEventListener('pointerdown', (e) => {
+      if (!state.currentApng || dropzone.style.display !== 'none') return;
+      if (e.button !== 0 && e.button !== 1) return;
+      e.preventDefault();
+      isPreviewPanning = true;
+      previewPanStart = {
+        x: e.clientX,
+        y: e.clientY,
+        scrollLeft: previewBox.scrollLeft,
+        scrollTop: previewBox.scrollTop
+      };
+      previewBox.classList.add('panning');
+      previewBox.setPointerCapture(e.pointerId);
+    });
+
+    previewBox.addEventListener('pointermove', (e) => {
+      if (!isPreviewPanning) return;
+      previewBox.scrollLeft = previewPanStart.scrollLeft - (e.clientX - previewPanStart.x);
+      previewBox.scrollTop = previewPanStart.scrollTop - (e.clientY - previewPanStart.y);
+    });
+
+    function endPreviewPan(e) {
+      if (!isPreviewPanning) return;
+      isPreviewPanning = false;
+      previewBox.classList.remove('panning');
+      if (e && previewBox.hasPointerCapture(e.pointerId)) {
+        previewBox.releasePointerCapture(e.pointerId);
+      }
+    }
+    previewBox.addEventListener('pointerup', endPreviewPan);
+    previewBox.addEventListener('pointercancel', endPreviewPan);
+
+    // File Processing (PNG / APNG / ZIP)
+    async function handleFiles(fileArray) {
+      const pngFiles = [];
+      const zipFiles = [];
+
+      for (const f of fileArray) {
+        const lower = f.name.toLowerCase();
+        if (lower.endsWith('.png')) pngFiles.push(f);
+        else if (lower.endsWith('.zip')) zipFiles.push(f);
+      }
+
+      if (pngFiles.length === 0 && zipFiles.length === 0) {
+        alert('PNGファイル（.png）またはZIPファイル（.zip）を選択してください。');
+        return;
+      }
+
+      let loadedCount = 0;
+
+      // 1. Direct PNG / APNG files
+      pngFiles.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+      for (const file of pngFiles) {
+        const buffer = await file.arrayBuffer();
+        const apngData = parseApng(buffer, file.name, file.size);
+        state.files.push(apngData);
+        loadedCount++;
+      }
+
+      // 2. ZIP archives
+      for (const zf of zipFiles) {
+        if (!window.JSZip) {
+          alert('ZIPライブラリの読み込みに失敗しています。ネット接続を確認してください。');
+          break;
+        }
+        try {
+          const zip = await JSZip.loadAsync(zf);
+          const entries = [];
+          zip.forEach((relPath, entry) => {
+            if (entry.dir) return;
+            const baseName = relPath.split('/').pop();
+            if (!baseName || baseName.startsWith('._') || relPath.includes('__MACOSX/')) return;
+            if (baseName.toLowerCase().endsWith('.png')) {
+              entries.push({ baseName, entry });
+            }
+          });
+          entries.sort((a, b) => a.baseName.localeCompare(b.baseName, undefined, { numeric: true }));
+          if (entries.length > 0 && !state.sourceZipName) {
+            state.sourceZipName = zf.name.replace(/\.zip$/i, '');
+          }
+          for (const item of entries) {
+            const buffer = await item.entry.async('arraybuffer');
+            const apngData = parseApng(buffer, item.baseName, buffer.byteLength);
+            state.files.push(apngData);
+            loadedCount++;
+          }
+        } catch (err) {
+          console.error('ZIP load error:', err);
+          alert(`ZIPファイル「${zf.name}」の読み込みに失敗しました: ${err.message}`);
+        }
+      }
+
+      if (loadedCount === 0) {
+        alert('読み込めるPNG / APNGファイルが見つかりませんでした。');
+        return;
+      }
+
+      updateQueueUI();
+      if (state.currentIndex === -1 && state.files.length > 0) {
+        selectFile(0);
+      }
+    }
+
+    function detectImageRole(width, height) {
+      if (width === 240 && height === 240) return 'main';
+      if (width === 96 && height === 74) return 'tab';
+      return 'sticker';
+    }
+
+    document.querySelectorAll('.qfilter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.queueFilter = btn.dataset.filter;
+        document.querySelectorAll('.qfilter-btn').forEach(b => b.classList.toggle('active', b === btn));
+        updateQueueUI();
+      });
+    });
+
+    function updateQueueUI() {
+      const hasFiles = state.files.length > 0;
+      const previewBadgeLayer = document.getElementById('previewBadgeLayer');
+      queueCount.textContent = state.files.length;
+      dropzone.style.display = hasFiles ? 'none' : 'flex';
+      previewBox.classList.toggle('pannable', hasFiles);
+      previewStage.style.display = hasFiles ? 'block' : 'none';
+      if (previewBadgeLayer) previewBadgeLayer.style.display = hasFiles ? 'block' : 'none';
+      btnOptimize.disabled = !hasFiles;
+      btnGenMain.disabled = !hasFiles;
+      btnGenTab.disabled = !hasFiles;
+      btnBatchOptimizeZip.style.display = hasFiles ? 'inline-flex' : 'none';
+      btnDownloadAllZip.style.display = hasFiles ? 'inline-flex' : 'none';
+      btnClearQueue.style.display = hasFiles ? 'inline-flex' : 'none';
+      queueList.innerHTML = '';
+
+      let okCount = 0;
+      let ngCount = 0;
+      const specs = state.files.map(f => {
+        const s = evaluateApngSpec(f);
+        if (s.allPass) okCount++;
+        else ngCount++;
+        return s;
+      });
+
+      qfAll.textContent = `すべて (${state.files.length})`;
+      qfOk.textContent = `✅ OK (${okCount})`;
+      qfNg.textContent = `❌ NG (${ngCount})`;
+      qfNg.classList.toggle('has-ng', ngCount > 0);
+
+      let renderedCount = 0;
+      state.files.forEach((f, idx) => {
+        const spec = specs[idx];
+        if (state.queueFilter === 'ok' && !spec.allPass) return;
+        if (state.queueFilter === 'ng' && spec.allPass) return;
+        renderedCount++;
+
+        const item = document.createElement('div');
+        item.className = 'queue-item' + (idx === state.currentIndex ? ' selected' : '');
+        item.onclick = () => selectFile(idx);
+
+        const thumb = document.createElement('img');
+        thumb.className = 'queue-thumb';
+        thumb.src = f.firstFrameUrl || '';
+
+        const frameLabel = spec.isStatic ? '静止画' : `${f.frames.length}コマ`;
+        const statusText = spec.allPass ? 'OK' : '要調整';
+        const statusColor = spec.allPass ? '#34d399' : '#f87171';
+
+        const info = document.createElement('div');
+        info.className = 'queue-info';
+        info.innerHTML = `
+          <div class="queue-name">${escapeHtml(f.name)}</div>
+          <div class="queue-meta">[${spec.roleLabel}] ${f.width}×${f.height}px | ${(f.size / 1024).toFixed(1)}KB | ${frameLabel} | <span style="color:${statusColor};font-weight:700;">${statusText}</span></div>
+        `;
+
+        item.appendChild(thumb);
+        item.appendChild(info);
+        queueList.appendChild(item);
+      });
+
+      if (hasFiles && renderedCount === 0) {
+        const emptyMsg = document.createElement('div');
+        emptyMsg.style.cssText = 'padding: 16px 8px; text-align: center; font-size: 11.5px; color: var(--text-muted);';
+        emptyMsg.textContent = state.queueFilter === 'ng' ? '🎉 要調整のファイルはありません！' : '該当するファイルがありません';
+        queueList.appendChild(emptyMsg);
+      }
+    }
+
+    function selectFile(index) {
+      state.currentIndex = index;
+      state.currentApng = state.files[index];
+      state.optimizedBlob = null;
+      resultBox.style.display = 'none';
+
+      workspace.style.display = 'grid';
+      activeFileName.textContent = state.currentApng.name;
+
+      const spec = evaluateApngSpec(state.currentApng);
+      const disableAnimOpts = spec.isStatic;
+      optTargetDuration.disabled = disableAnimOpts;
+      optLoopCount.disabled = disableAnimOpts;
+
+      updateQueueUI();
+      inspectCurrentFile();
+      initPlayer();
+    }
+
+    // Binary APNG Parser
+    function parseApng(buffer, fileName, fileSize) {
+      const bytes = new Uint8Array(buffer);
+      const view = new DataView(buffer);
+
+      let isApng = false;
+      let numFrames = 1;
+      let numPlays = 0;
+      let width = 0;
+      let height = 0;
+      let offset = 8; // skip PNG signature
+
+      const chunks = [];
+      const frameControls = [];
+
+      while (offset + 12 <= buffer.byteLength) {
+        const length = view.getUint32(offset);
+        if (offset + 12 + length > buffer.byteLength) break;
+        const type = String.fromCharCode(
+          bytes[offset + 4], bytes[offset + 5], bytes[offset + 6], bytes[offset + 7]
+        );
+
+        if (type === 'IHDR') {
+          width = view.getUint32(offset + 8);
+          height = view.getUint32(offset + 12);
+        } else if (type === 'acTL') {
+          isApng = true;
+          numFrames = view.getUint32(offset + 8);
+          numPlays = view.getUint32(offset + 12);
+        } else if (type === 'fcTL') {
+          const delayNum = view.getUint16(offset + 28);
+          let delayDen = view.getUint16(offset + 30);
+          if (delayDen === 0) delayDen = 100;
+          const delayMs = Math.round((delayNum / delayDen) * 1000);
+
+          frameControls.push({
+            sequence: view.getUint32(offset + 8),
+            width: view.getUint32(offset + 12),
+            height: view.getUint32(offset + 16),
+            x: view.getUint32(offset + 20),
+            y: view.getUint32(offset + 24),
+            delayNum,
+            delayDen,
+            delayMs: delayMs || 100
+          });
+        }
+
+        chunks.push({ type, offset, length });
+        offset += 12 + length;
+      }
+
+      // UPNG.js decoding to extract real frames
+      let decodedFrames = [];
+      let upngData = null;
+      try {
+        if (window.UPNG) {
+          upngData = UPNG.decode(buffer);
+          const rgbaFrames = UPNG.toRGBA8(upngData);
+          decodedFrames = rgbaFrames.map((rgbaBuf, i) => {
+            const fc = frameControls[i] || { delayMs: (upngData.frames[i] && upngData.frames[i].delay) || 100 };
+            return {
+              data: new Uint8ClampedArray(rgbaBuf),
+              width: upngData.width,
+              height: upngData.height,
+              delayMs: fc.delayMs
+            };
+          });
+        }
+      } catch (err) {
+        console.warn('UPNG decode error:', err);
+      }
+
+      // Fallback single frame if UPNG fails or single PNG
+      if (decodedFrames.length === 0) {
+        decodedFrames.push({
+          width,
+          height,
+          delayMs: 1000
+        });
+      }
+
+      const totalLoopDurationMs = frameControls.length > 0 
+        ? frameControls.reduce((sum, f) => sum + f.delayMs, 0)
+        : (upngData && upngData.frames.length > 0 
+            ? upngData.frames.reduce((sum, f) => sum + (f.delay || 100), 0) 
+            : 1000);
+
+      const plays = numPlays === 0 ? 1 : numPlays; // 0=infinite in APNG spec
+      const totalDurationSec = (totalLoopDurationMs * plays) / 1000;
+
+      // Extract 1st frame thumb
+      let firstFrameUrl = "";
+      if (decodedFrames[0] && decodedFrames[0].data) {
+        const c = document.createElement('canvas');
+        c.width = width;
+        c.height = height;
+        const cCtx = c.getContext('2d');
+        const imgData = new ImageData(decodedFrames[0].data, width, height);
+        cCtx.putImageData(imgData, 0, 0);
+        firstFrameUrl = c.toDataURL();
+      }
+
+      return {
+        name: fileName,
+        size: fileSize,
+        buffer,
+        width,
+        height,
+        isApng,
+        numPlays,
+        frames: decodedFrames,
+        frameControls,
+        totalLoopDurationMs,
+        totalDurationSec,
+        firstFrameUrl,
+        upngData
+      };
+    }
+
+    // Spec evaluation (shared across Inspector, Queue, and Optimizer)
+    function evaluateApngSpec(apng) {
+      const role = detectImageRole(apng.width, apng.height);
+      const isStatic = !apng.isApng || apng.frames.length <= 1;
+      const isMainOrTabStatic = (role === 'main' || role === 'tab') && isStatic;
+
+      let allPass = true;
+
+      // 0. Role identification
+      let roleLabel = isStatic ? '通常スタンプ' : '動くスタンプ';
+      let roleInfo;
+      if (role === 'main') {
+        roleLabel = 'メイン画像';
+        roleInfo = {
+          val: isStatic ? 'メイン画像 (静止画PNG)' : 'メイン画像 (APNG)',
+          text: '自動判別 (240×240)',
+          cls: 'pill-ok'
+        };
+      } else if (role === 'tab') {
+        roleLabel = 'タブ画像';
+        roleInfo = {
+          val: isStatic ? 'タブ画像 (静止画PNG)' : 'タブ画像 (APNG)',
+          text: '自動判別 (96×74)',
+          cls: 'pill-ok'
+        };
+      } else {
+        roleInfo = {
+          val: isStatic ? '通常スタンプ (静止画PNG)' : '動くスタンプ (APNG)',
+          text: isStatic ? '自動判別 (最大370×320)' : '自動判別 (最大320×270)',
+          cls: 'pill-ok'
+        };
+      }
+
+      // 1. File Size (<= 1,000,000 bytes safety margin for 1MB LINE limit)
+      const sizeKB = (apng.size / 1024).toFixed(1);
+      const sizeOk = apng.size <= MAX_FILE_BYTES;
+      if (!sizeOk) allPass = false;
+      const sizeInfo = {
+        val: `${sizeKB} KB (${apng.size.toLocaleString()} bytes)`,
+        text: sizeOk ? 'OK (1MB以内)' : '超過 (>1MB安全基準)',
+        cls: sizeOk ? 'pill-ok' : 'pill-ng'
+      };
+
+      // 2. Dimensions
+      const dimVal = `${apng.width} × ${apng.height} px`;
+      let dimInfo;
+      if (role === 'main') {
+        dimInfo = { val: dimVal, text: 'OK (メイン画像規格)', cls: 'pill-ok' };
+      } else if (role === 'tab') {
+        dimInfo = { val: dimVal, text: 'OK (タブ画像規格)', cls: 'pill-ok' };
+      } else if (isStatic) {
+        // Normal static LINE sticker: max 370 x 320
+        const staticDimOk = apng.width <= 370 && apng.height <= 320;
+        if (staticDimOk) {
+          dimInfo = { val: dimVal, text: 'OK (通常スタンプ規格内)', cls: 'pill-ok' };
+        } else {
+          dimInfo = { val: dimVal, text: '超過 (最大370×320)', cls: 'pill-ng' };
+          allPass = false;
+        }
+      } else {
+        const dimOk = (apng.width <= 320 && apng.height <= 270) && (apng.width >= 270 || apng.height >= 270);
+        if (dimOk) {
+          dimInfo = { val: dimVal, text: 'OK (規格内)', cls: 'pill-ok' };
+        } else if (apng.width <= 320 && apng.height <= 270) {
+          dimInfo = { val: dimVal, text: 'NG (長辺270px未満)', cls: 'pill-ng' };
+          allPass = false;
+        } else {
+          dimInfo = { val: dimVal, text: '超過 (最大320×270)', cls: 'pill-ng' };
+          allPass = false;
+        }
+      }
+
+      // 3. Even Pixels
+      const isWidthEven = (apng.width % 2 === 0);
+      const isHeightEven = (apng.height % 2 === 0);
+      const evenOk = isWidthEven && isHeightEven;
+      if (!evenOk) allPass = false;
+      const evenInfo = {
+        val: `W: ${isWidthEven ? '偶数' : '奇数!'}, H: ${isHeightEven ? '偶数' : '奇数!'}`,
+        text: evenOk ? 'OK (偶数)' : 'NG (奇数あり)',
+        cls: evenOk ? 'pill-ok' : 'pill-ng'
+      };
+
+      // 4. Total Duration, 5. Loop Count, 6. Frame Count
+      let durationInfo, loopInfo, frameInfo;
+      const fCount = apng.frames.length;
+
+      if (isStatic) {
+        durationInfo = { val: '- (静止画)', text: '対象外 (OK)', cls: 'pill-ok' };
+        loopInfo = { val: '静止画 (ループなし)', text: '対象外 (OK)', cls: 'pill-ok' };
+        frameInfo = { val: `${fCount} コマ (静止画)`, text: '対象外 (OK)', cls: 'pill-ok' };
+      } else if (role === 'tab' && !isStatic) {
+        const dur = apng.totalDurationSec;
+        const loops = apng.numPlays === 0 ? '無限 (0)' : `${apng.numPlays} 回`;
+        durationInfo = { val: `${dur.toFixed(2)} 秒`, text: '対象外 (タブ画像)', cls: 'pill-ok' };
+        loopInfo = { val: loops, text: '静止画推奨', cls: 'pill-warn' };
+        frameInfo = { val: `${fCount} コマ`, text: '静止画推奨 (APNG検出)', cls: 'pill-warn' };
+      } else {
+        // Animated sticker or animated main APNG
+        const dur = apng.totalDurationSec;
+        const isIntegerSec = Math.abs(dur - Math.round(dur)) < 0.05 && (Math.round(dur) >= 1 && Math.round(dur) <= 4);
+        if (!isIntegerSec) allPass = false;
+        durationInfo = {
+          val: `${dur.toFixed(2)} 秒 (1ループ: ${(apng.totalLoopDurationMs / 1000).toFixed(2)}秒)`,
+          text: isIntegerSec ? `OK (${Math.round(dur)}秒)` : 'NG (1/2/3/4秒必須)',
+          cls: isIntegerSec ? 'pill-ok' : 'pill-ng'
+        };
+
+        const loops = apng.numPlays === 0 ? '無限 (0)' : `${apng.numPlays} 回`;
+        const loopOk = apng.numPlays >= 1 && apng.numPlays <= 4;
+        if (!loopOk) allPass = false;
+        loopInfo = {
+          val: loops,
+          text: loopOk ? 'OK' : (apng.numPlays === 0 ? 'NG (無限ループ不可)' : 'NG (1〜4回必須)'),
+          cls: loopOk ? 'pill-ok' : 'pill-ng'
+        };
+
+        const frameOk = (fCount >= 5 && fCount <= 20);
+        if (!frameOk) allPass = false;
+        frameInfo = {
+          val: `${fCount} コマ`,
+          text: frameOk ? 'OK (5〜20コマ)' : (fCount < 5 ? 'NG (5コマ未満)' : 'NG (20コマ超過)'),
+          cls: frameOk ? 'pill-ok' : 'pill-ng'
+        };
+      }
+
+      return {
+        role,
+        roleLabel,
+        isStatic,
+        isMainOrTabStatic,
+        allPass,
+        roleInfo,
+        sizeInfo,
+        dimInfo,
+        evenInfo,
+        durationInfo,
+        loopInfo,
+        frameInfo
+      };
+    }
+
+    // Inspector logic
+    function inspectCurrentFile() {
+      const apng = state.currentApng;
+      const spec = evaluateApngSpec(apng);
+
+      valImageRole.textContent = spec.roleInfo.val;
+      setCheckStatus(statusImageRole, spec.roleInfo.text, spec.roleInfo.cls);
+
+      valFileSize.textContent = spec.sizeInfo.val;
+      setCheckStatus(statusFileSize, spec.sizeInfo.text, spec.sizeInfo.cls);
+
+      valDimensions.textContent = spec.dimInfo.val;
+      setCheckStatus(statusDimensions, spec.dimInfo.text, spec.dimInfo.cls);
+
+      valEvenPixel.textContent = spec.evenInfo.val;
+      setCheckStatus(statusEvenPixel, spec.evenInfo.text, spec.evenInfo.cls);
+
+      valDuration.textContent = spec.durationInfo.val;
+      setCheckStatus(statusDuration, spec.durationInfo.text, spec.durationInfo.cls);
+
+      valLoopCount.textContent = spec.loopInfo.val;
+      setCheckStatus(statusLoopCount, spec.loopInfo.text, spec.loopInfo.cls);
+
+      valFrameCount.textContent = spec.frameInfo.val;
+      setCheckStatus(statusFrameCount, spec.frameInfo.text, spec.frameInfo.cls);
+
+      if (spec.allPass) {
+        overallStatusPill.className = 'pill pill-ok';
+        overallStatusPill.textContent = 'LINE審査基準クリア';
+      } else {
+        overallStatusPill.className = 'pill pill-ng';
+        overallStatusPill.textContent = '要最適化 (リジェクト対象)';
+      }
+
+      badgeResolution.textContent = `${spec.roleLabel} ${apng.width}×${apng.height}`;
+    }
+
+    function setCheckStatus(elem, text, cls) {
+      elem.className = 'pill ' + cls;
+      elem.textContent = text;
+    }
+
+    // Player & Frame Table
+    function initPlayer() {
+      stopAnimation();
+      state.currentFrameIndex = 0;
+      const apng = state.currentApng;
+      const isStatic = !apng.isApng || apng.frames.length <= 1;
+
+      previewCanvas.width = apng.width;
+      previewCanvas.height = apng.height;
+      if (!zoomInitialized) {
+        fitPreviewZoom();
+        zoomInitialized = true;
+      } else {
+        applyPreviewZoom(previewZoom);
+      }
+
+      frameSlider.max = Math.max(0, apng.frames.length - 1);
+      frameSlider.value = 0;
+      const frameListBadge = document.getElementById('frameListBadge');
+      if (frameListBadge) {
+        frameListBadge.textContent = isStatic ? '静止画 (1)' : `${apng.frames.length} コマ`;
+      }
+
+      // Populate table
+      frameTableBody.innerHTML = '';
+      let cumulativeMs = 0;
+      apng.frames.forEach((frame, idx) => {
+        cumulativeMs += frame.delayMs;
+        const tr = document.createElement('tr');
+        tr.onclick = () => {
+          stopAnimation();
+          renderFrame(idx);
+        };
+
+        // Thumbnail
+        let thumbUrl = "";
+        if (frame.data) {
+          const tc = document.createElement('canvas');
+          tc.width = frame.width;
+          tc.height = frame.height;
+          const tCtx = tc.getContext('2d');
+          tCtx.putImageData(new ImageData(frame.data, frame.width, frame.height), 0, 0);
+          thumbUrl = tc.toDataURL();
+        }
+
+        const delayCol = isStatic ? '静止画' : `${frame.delayMs}ms`;
+        const cumCol = isStatic ? '-' : `${cumulativeMs}ms`;
+
+        tr.innerHTML = `
+          <td>${idx + 1}</td>
+          <td class="thumb-cell"><img src="${thumbUrl}" /></td>
+          <td>${frame.width}×${frame.height}</td>
+          <td>${delayCol}</td>
+          <td>${cumCol}</td>
+        `;
+        frameTableBody.appendChild(tr);
+      });
+
+      renderFrame(0);
+      if (apng.frames.length > 1) {
+        startAnimation();
+      } else {
+        stopAnimation();
+      }
+    }
+
+    function renderFrame(index) {
+      const apng = state.currentApng;
+      if (!apng || !apng.frames[index]) return;
+
+      state.currentFrameIndex = index;
+      frameSlider.value = index;
+      frameCounter.textContent = `${index + 1} / ${apng.frames.length}`;
+
+      Array.from(frameTableBody.children).forEach((row, i) => {
+        row.classList.toggle('active-frame', i === index);
+      });
+
+      const frame = apng.frames[index];
+      if (frame.data) {
+        const imgData = new ImageData(frame.data, frame.width, frame.height);
+        ctx.clearRect(0, 0, previewCanvas.width, previewCanvas.height);
+        ctx.putImageData(imgData, 0, 0);
+      }
+    }
+
+    function startAnimation() {
+      if (!state.currentApng || state.currentApng.frames.length <= 1) return;
+      state.isPlaying = true;
+      btnPlayPause.textContent = '⏸';
+      scheduleNextFrame();
+    }
+
+    function stopAnimation() {
+      state.isPlaying = false;
+      btnPlayPause.textContent = '▶';
+      if (state.animTimer) {
+        clearTimeout(state.animTimer);
+        state.animTimer = null;
+      }
+    }
+
+    function scheduleNextFrame() {
+      if (!state.isPlaying || !state.currentApng) return;
+      const currentFrame = state.currentApng.frames[state.currentFrameIndex];
+      const delay = (currentFrame && currentFrame.delayMs) ? Math.max(20, currentFrame.delayMs) : 100;
+
+      state.animTimer = setTimeout(() => {
+        let next = state.currentFrameIndex + 1;
+        if (next >= state.currentApng.frames.length) {
+          next = 0;
+        }
+        renderFrame(next);
+        scheduleNextFrame();
+      }, delay);
+    }
+
+    btnPlayPause.onclick = () => {
+      if (!state.currentApng || state.currentApng.frames.length <= 1) return;
+      if (state.isPlaying) stopAnimation();
+      else startAnimation();
+    };
+
+    btnPrevFrame.onclick = () => {
+      stopAnimation();
+      let prev = state.currentFrameIndex - 1;
+      if (prev < 0) prev = state.currentApng.frames.length - 1;
+      renderFrame(prev);
+    };
+
+    btnNextFrame.onclick = () => {
+      stopAnimation();
+      let next = state.currentFrameIndex + 1;
+      if (next >= state.currentApng.frames.length) next = 0;
+      renderFrame(next);
+    };
+
+    frameSlider.oninput = (e) => {
+      stopAnimation();
+      renderFrame(parseInt(e.target.value, 10));
+    };
+
+    function encodeLineImage(frames, width, height, cnum, isStatic, delays, loopCount) {
+      if (isStatic) {
+        return UPNG.encode([frames[0]], width, height, cnum);
+      }
+      const buf = UPNG.encode(frames, width, height, cnum, delays);
+      return injectNumPlays(buf, loopCount);
+    }
+
+    // Reusable single-file optimizer
+    function optimizeSingleApng(apng) {
+      const origSpec = evaluateApngSpec(apng);
+      const isStaticOptimize = origSpec.isStatic;
+
+      // 1. Fix dimensions & even padding
+      let targetW = apng.width;
+      let targetH = apng.height;
+      const fixEven = optFixEven.value === 'pad';
+
+      if (fixEven) {
+        if (targetW % 2 !== 0) targetW += 1;
+        if (targetH % 2 !== 0) targetH += 1;
+      }
+
+      // Cap dimensions: static sticker max 370x320, animated sticker max 320x270
+      const maxW = (isStaticOptimize && origSpec.role === 'sticker') ? 370 : 320;
+      const maxH = (isStaticOptimize && origSpec.role === 'sticker') ? 320 : 270;
+      if (targetW > maxW || targetH > maxH) {
+        const ratio = Math.min(maxW / targetW, maxH / targetH);
+        targetW = Math.floor((targetW * ratio) / 2) * 2;
+        targetH = Math.floor((targetH * ratio) / 2) * 2;
+      }
+
+      // 2. Prepare RGBA frames with padding / resizing
+      const processedFrames = [];
+      const delays = [];
+
+      let targetTotalSec = 1;
+      let loopCount = 1;
+
+      if (!isStaticOptimize) {
+        if (optTargetDuration.value === 'auto') {
+          targetTotalSec = Math.min(4, Math.max(1, Math.round(apng.totalDurationSec || 1)));
+        } else {
+          targetTotalSec = parseInt(optTargetDuration.value, 10);
+        }
+
+        if (optLoopCount.value === 'auto') {
+          loopCount = apng.numPlays >= 1 && apng.numPlays <= 4 ? apng.numPlays : 1;
+          if (targetTotalSec % loopCount !== 0) {
+            loopCount = 1;
+          }
+        } else {
+          loopCount = parseInt(optLoopCount.value, 10);
+        }
+      }
+
+      const oneLoopMs = Math.round((targetTotalSec * 1000) / loopCount);
+      const frameCount = apng.frames.length;
+      const baseFrameMs = Math.floor(oneLoopMs / frameCount);
+      const remainderMs = oneLoopMs - (baseFrameMs * frameCount);
+
+      for (let i = 0; i < frameCount; i++) {
+        const srcFrame = apng.frames[i];
+        const canvas = document.createElement('canvas');
+        canvas.width = targetW;
+        canvas.height = targetH;
+        const cCtx = canvas.getContext('2d');
+
+        // Draw centered with transparent pad
+        const tempCanvas = document.createElement('canvas');
+        tempCanvas.width = srcFrame.width;
+        tempCanvas.height = srcFrame.height;
+        const tempCtx = tempCanvas.getContext('2d');
+        tempCtx.putImageData(new ImageData(srcFrame.data, srcFrame.width, srcFrame.height), 0, 0);
+
+        if (targetW < srcFrame.width || targetH < srcFrame.height) {
+          cCtx.imageSmoothingEnabled = true;
+          cCtx.imageSmoothingQuality = 'high';
+          cCtx.drawImage(tempCanvas, 0, 0, targetW, targetH);
+        } else {
+          const offsetX = Math.floor((targetW - srcFrame.width) / 2);
+          const offsetY = Math.floor((targetH - srcFrame.height) / 2);
+          cCtx.drawImage(tempCanvas, offsetX, offsetY);
+        }
+
+        const imgData = cCtx.getImageData(0, 0, targetW, targetH);
+        processedFrames.push(imgData.data.buffer);
+
+        const fDelay = baseFrameMs + (i === frameCount - 1 ? remainderMs : 0);
+        delays.push(fDelay);
+      }
+
+      // 3. Compression Search to fit <= MAX_FILE_BYTES (1,000,000 bytes)
+      const compressMode = optCompress.value;
+      let cnum = 0; // 0 = lossless
+      if (compressMode === '256') cnum = 256;
+      else if (compressMode === '128') cnum = 128;
+
+      let finalEncodedBuffer = null;
+
+      if (compressMode === 'auto') {
+        // Try lossless first
+        const buf = encodeLineImage(processedFrames, targetW, targetH, 0, isStaticOptimize, delays, loopCount);
+        if (buf.byteLength <= MAX_FILE_BYTES) {
+          finalEncodedBuffer = buf;
+        } else {
+          // Binary search cnum between 256 and 16 to fit 1MB safety margin
+          let low = 16, high = 256, bestBuf = null;
+          while (low <= high) {
+            const mid = Math.floor((low + high) / 2);
+            const testBuf = encodeLineImage(processedFrames, targetW, targetH, mid, isStaticOptimize, delays, loopCount);
+
+            if (testBuf.byteLength <= MAX_FILE_BYTES) {
+              bestBuf = testBuf;
+              low = mid + 1; // try higher quality
+            } else {
+              high = mid - 1; // reduce colors
+            }
+          }
+          finalEncodedBuffer = bestBuf || encodeLineImage(processedFrames, targetW, targetH, 16, isStaticOptimize, delays, loopCount);
+        }
+      } else {
+        finalEncodedBuffer = encodeLineImage(processedFrames, targetW, targetH, cnum, isStaticOptimize, delays, loopCount);
+      }
+
+      const blob = new Blob([finalEncodedBuffer], { type: 'image/png' });
+      const reloadedApng = parseApng(finalEncodedBuffer, apng.name, blob.size);
+      const reloadedSpec = evaluateApngSpec(reloadedApng);
+
+      return {
+        buffer: finalEncodedBuffer,
+        blob,
+        reloadedApng,
+        reloadedSpec,
+        origSpec,
+        isStaticOptimize,
+        targetW,
+        targetH,
+        targetTotalSec,
+        loopCount,
+        delays
+      };
+    }
+
+    // Optimizer Engine (Single)
+    btnOptimize.onclick = async () => {
+      const apng = state.currentApng;
+      if (!apng || !window.UPNG) return;
+
+      btnOptimize.disabled = true;
+      btnOptimize.innerHTML = `<span class="spinner"></span> 最適化処理中...`;
+
+      try {
+        await new Promise(r => setTimeout(r, 30)); // let UI render
+        const res = optimizeSingleApng(apng);
+
+        state.optimizedBlob = res.blob;
+        state.optimizedFilename = apng.name.replace(/\.png$/i, '') + '_line_optimized.png';
+
+        if (res.reloadedSpec.allPass) {
+          resultTitle.style.color = '#4ade80';
+          resultTitle.textContent = '🎉 最適化が完了しました！LINE審査基準をクリアしました';
+        } else {
+          resultTitle.style.color = '#fbbf24';
+          resultTitle.textContent = '⚠️ 最適化が完了しましたが、一部基準を超過しています（詳細をご確認ください）';
+        }
+
+        const reductionPct = Math.round((1 - res.blob.size / apng.size) * 100);
+        const diffLabel = reductionPct >= 0 ? `${reductionPct}% 削減` : `${Math.abs(reductionPct)}% 増`;
+        resFileSize.textContent = `${(res.blob.size / 1024).toFixed(1)} KB (元 ${(apng.size / 1024).toFixed(1)} KB / ${diffLabel})`;
+
+        if (res.isStaticOptimize) {
+          resDuration.textContent = '静止画 PNG (対象外)';
+          resDimensions.textContent = `${res.targetW} × ${res.targetH} px (${res.origSpec.roleLabel})`;
+          resLoop.textContent = 'ループなし (静止画)';
+        } else {
+          resDuration.textContent = `${res.targetTotalSec}.0 秒 (${res.delays[0]}ms × ${res.delays.length}コマ × ${res.loopCount}ループ)`;
+          resDimensions.textContent = `${res.targetW} × ${res.targetH} px (偶数化済)`;
+          resLoop.textContent = `${res.loopCount} 回ループ (acTL設定)`;
+        }
+
+        resultBox.style.display = 'block';
+
+        // Replace current item in queue with optimized version
+        state.files[state.currentIndex] = res.reloadedApng;
+        state.currentApng = res.reloadedApng;
+        updateQueueUI();
+        inspectCurrentFile();
+        initPlayer();
+
+      } catch (err) {
+        console.error('Optimization error:', err);
+        alert('最適化処理中にエラーが発生しました: ' + err.message);
+      } finally {
+        btnOptimize.disabled = false;
+        btnOptimize.innerHTML = `<span>🚀 この画像をLINE規格へ最適化</span>`;
+      }
+    };
+
+    // Inject acTL num_plays cleanly into UPNG generated buffer
+    function injectNumPlays(buffer, loopCount) {
+      const bytes = new Uint8Array(buffer);
+      const view = new DataView(buffer);
+      let offset = 8;
+
+      while (offset < buffer.byteLength) {
+        const length = view.getUint32(offset);
+        const type = String.fromCharCode(
+          bytes[offset + 4], bytes[offset + 5], bytes[offset + 6], bytes[offset + 7]
+        );
+
+        if (type === 'acTL') {
+          // num_plays is at offset + 8 + 4
+          view.setUint32(offset + 12, loopCount);
+
+          // recalculate CRC32 for acTL
+          const crc = calculateCrc32(bytes, offset + 4, 4 + length);
+          view.setUint32(offset + 8 + length, crc);
+          break;
+        }
+        offset += 12 + length;
+      }
+      return buffer;
+    }
+
+    // Standard CRC32 table for PNG chunk fix
+    let crcTable = null;
+    function makeCrcTable() {
+      let c;
+      const table = [];
+      for (let n = 0; n < 256; n++) {
+        c = n;
+        for (let k = 0; k < 8; k++) {
+          c = ((c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1));
+        }
+        table[n] = c;
+      }
+      return table;
+    }
+
+    function calculateCrc32(buf, offset, length) {
+      if (!crcTable) crcTable = makeCrcTable();
+      let crc = 0 ^ (-1);
+      for (let i = 0; i < length; i++) {
+        crc = (crc >>> 8) ^ crcTable[(crc ^ buf[offset + i]) & 0xFF];
+      }
+      return (crc ^ (-1)) >>> 0;
+    }
+
+    // Download handlers
+    btnDownload.onclick = () => {
+      if (!state.optimizedBlob) return;
+      const url = URL.createObjectURL(state.optimizedBlob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = state.optimizedFilename;
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+
+    function getUniqueZipName(name, usedNames) {
+      let out = name;
+      let counter = 2;
+      while (usedNames.has(out.toLowerCase())) {
+        out = name.replace(/(\.png)$/i, `_${counter}$1`);
+        counter++;
+      }
+      usedNames.add(out.toLowerCase());
+      return out;
+    }
+
+    // Generate main.png (240x240) / tab.png (96x74) from currently displayed frame
+    function generateLineSubImage(targetW, targetH, fileName, padPx) {
+      const apng = state.currentApng;
+      if (!apng || !apng.frames.length) return;
+      const frame = apng.frames[state.currentFrameIndex] || apng.frames[0];
+      if (!frame || !frame.data) return;
+
+      const srcCanvas = document.createElement('canvas');
+      srcCanvas.width = frame.width;
+      srcCanvas.height = frame.height;
+      srcCanvas.getContext('2d').putImageData(new ImageData(frame.data, frame.width, frame.height), 0, 0);
+
+      const dstCanvas = document.createElement('canvas');
+      dstCanvas.width = targetW;
+      dstCanvas.height = targetH;
+      const dCtx = dstCanvas.getContext('2d');
+      dCtx.imageSmoothingEnabled = true;
+      dCtx.imageSmoothingQuality = 'high';
+
+      const availW = targetW - padPx * 2;
+      const availH = targetH - padPx * 2;
+      const scale = Math.min(availW / frame.width, availH / frame.height);
+      const drawW = Math.round(frame.width * scale);
+      const drawH = Math.round(frame.height * scale);
+      const dx = Math.floor((targetW - drawW) / 2);
+      const dy = Math.floor((targetH - drawH) / 2);
+      dCtx.drawImage(srcCanvas, dx, dy, drawW, drawH);
+
+      dstCanvas.toBlob((blob) => {
+        if (!blob) return;
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        a.click();
+        URL.revokeObjectURL(url);
+      }, 'image/png');
+    }
+
+    btnGenMain.onclick = () => generateLineSubImage(240, 240, 'main.png', 8);
+    btnGenTab.onclick = () => generateLineSubImage(96, 74, 'tab.png', 4);
+
+    function formatSizeCompact(bytes) {
+      return bytes >= 1048576 ? `${(bytes / 1048576).toFixed(2)} MB` : `${(bytes / 1024).toFixed(1)} KB`;
+    }
+
+    function openBatchReportModal(rows) {
+      const totalBefore = rows.reduce((s, r) => s + r.beforeSize, 0);
+      const totalAfter = rows.reduce((s, r) => s + r.afterSize, 0);
+      const savedPct = totalBefore > 0 ? Math.round((1 - totalAfter / totalBefore) * 100) : 0;
+      const passCount = rows.filter(r => r.afterOk).length;
+      const fixedCount = rows.filter(r => !r.beforeOk && r.afterOk).length;
+
+      reportModalTitle.style.color = passCount === rows.length ? '#4ade80' : '#fbbf24';
+      reportModalTitle.textContent = passCount === rows.length
+        ? `🎉 一括最適化完了！全 ${rows.length} 件がLINE審査基準をクリアしました`
+        : `⚠️ 一括最適化完了（${passCount} / ${rows.length} 件クリア）`;
+
+      reportSummary.innerHTML = `
+        <div class="report-stat-card">
+          <div class="lbl">審査基準クリア</div>
+          <div class="val" style="color:${passCount === rows.length ? '#4ade80' : '#fbbf24'};">${passCount} / ${rows.length} 件${fixedCount > 0 ? ` (NG→OK: ${fixedCount}件)` : ''}</div>
+        </div>
+        <div class="report-stat-card">
+          <div class="lbl">合計ファイルサイズ</div>
+          <div class="val">${formatSizeCompact(totalBefore)} → ${formatSizeCompact(totalAfter)}</div>
+        </div>
+        <div class="report-stat-card">
+          <div class="lbl">合計削減率</div>
+          <div class="val" style="color:${savedPct >= 0 ? '#4ade80' : '#fbbf24'};">${savedPct >= 0 ? `-${savedPct}% 削減` : `+${Math.abs(savedPct)}%`}</div>
+        </div>
+      `;
+
+      reportTableBody.innerHTML = rows.map(r => {
+        const pct = r.beforeSize > 0 ? Math.round((1 - r.afterSize / r.beforeSize) * 100) : 0;
+        const pctText = pct >= 0 ? `-${pct}%` : `+${Math.abs(pct)}%`;
+        const rowCls = (!r.beforeOk && r.afterOk) ? 'report-row-fixed' : '';
+        const statusHtml = r.afterOk
+          ? (!r.beforeOk ? '<span class="pill pill-ok">NG → OK</span>' : '<span class="pill pill-ok">OK</span>')
+          : '<span class="pill pill-ng">要確認</span>';
+        return `
+          <tr class="${rowCls}">
+            <td><strong>${escapeHtml(r.name)}</strong></td>
+            <td style="color:${r.beforeOk ? 'var(--text-muted)' : '#fca5a5'};">${formatSizeCompact(r.beforeSize)}</td>
+            <td style="color:#4ade80;font-weight:700;">${formatSizeCompact(r.afterSize)}</td>
+            <td>${pctText}</td>
+            <td>${statusHtml}</td>
+          </tr>
+        `;
+      }).join('');
+
+      batchReportModal.classList.add('open');
+    }
+
+    function closeBatchReportModal() {
+      batchReportModal.classList.remove('open');
+    }
+    btnCloseReport.onclick = closeBatchReportModal;
+    btnCloseReportFooter.onclick = closeBatchReportModal;
+    batchReportModal.addEventListener('click', (e) => {
+      if (e.target === batchReportModal) closeBatchReportModal();
+    });
+    btnRedownloadBatchZip.onclick = () => {
+      if (!state.lastBatchZipBlob) return;
+      const url = URL.createObjectURL(state.lastBatchZipBlob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = state.lastBatchZipName || 'line_apng_optimized.zip';
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+
+    btnBatchOptimizeZip.onclick = async () => {
+      if (!window.JSZip || !window.UPNG || state.files.length === 0) return;
+
+      btnBatchOptimizeZip.disabled = true;
+      btnDownloadAllZip.disabled = true;
+      btnOptimize.disabled = true;
+
+      try {
+        const zip = new JSZip();
+        const usedNames = new Set();
+        const total = state.files.length;
+        const reportRows = [];
+
+        for (let i = 0; i < total; i++) {
+          btnBatchOptimizeZip.innerHTML = `<span class="spinner"></span> 一括最適化中... (${i + 1} / ${total})`;
+          await new Promise(r => setTimeout(r, 15));
+
+          const beforeFile = state.files[i];
+          const res = optimizeSingleApng(beforeFile);
+          state.files[i] = res.reloadedApng;
+          const fileName = getUniqueZipName(res.reloadedApng.name, usedNames);
+          zip.file(fileName, res.buffer);
+          reportRows.push({
+            name: fileName,
+            beforeSize: beforeFile.size,
+            afterSize: res.blob.size,
+            beforeOk: res.origSpec.allPass,
+            afterOk: res.reloadedSpec.allPass
+          });
+        }
+
+        btnBatchOptimizeZip.innerHTML = `<span class="spinner"></span> ZIP生成中...`;
+        const content = await zip.generateAsync({ type: 'blob' });
+        const zipBase = state.sourceZipName || 'line_apng';
+        const zipFileName = `${zipBase}_optimized.zip`;
+        state.lastBatchZipBlob = content;
+        state.lastBatchZipName = zipFileName;
+
+        const url = URL.createObjectURL(content);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = zipFileName;
+        a.click();
+        URL.revokeObjectURL(url);
+
+        if (state.currentIndex >= 0 && state.files[state.currentIndex]) {
+          state.currentApng = state.files[state.currentIndex];
+          inspectCurrentFile();
+          initPlayer();
+        }
+        updateQueueUI();
+        openBatchReportModal(reportRows);
+      } catch (err) {
+        console.error('Batch optimize error:', err);
+        alert('一括最適化中にエラーが発生しました: ' + err.message);
+      } finally {
+        btnBatchOptimizeZip.disabled = false;
+        btnDownloadAllZip.disabled = false;
+        btnOptimize.disabled = false;
+        btnBatchOptimizeZip.textContent = '🚀 すべて一括最適化してZIP保存';
+      }
+    };
+
+    btnDownloadAllZip.onclick = async () => {
+      if (!window.JSZip || state.files.length === 0) return;
+
+      btnDownloadAllZip.disabled = true;
+      btnDownloadAllZip.textContent = 'ZIP生成中...';
+
+      const zip = new JSZip();
+      const usedNames = new Set();
+      state.files.forEach((file) => {
+        const fileName = getUniqueZipName(file.name, usedNames);
+        zip.file(fileName, file.buffer);
+      });
+
+      const content = await zip.generateAsync({ type: 'blob' });
+      const url = URL.createObjectURL(content);
+      const a = document.createElement('a');
+      a.href = url;
+      const zipBase = state.sourceZipName || 'line_apng';
+      a.download = `${zipBase}_bundle.zip`;
+      a.click();
+      URL.revokeObjectURL(url);
+
+      btnDownloadAllZip.disabled = false;
+      btnDownloadAllZip.textContent = '📦 ZIP保存';
+    };
+
+    btnClearQueue.onclick = () => {
+      stopAnimation();
+      state.files = [];
+      state.currentIndex = -1;
+      state.currentApng = null;
+      state.optimizedBlob = null;
+      state.optimizedFilename = '';
+      state.sourceZipName = '';
+      state.queueFilter = 'all';
+      document.querySelectorAll('.qfilter-btn').forEach(b => b.classList.toggle('active', b.dataset.filter === 'all'));
+      zoomInitialized = false;
+      resultBox.style.display = 'none';
+      activeFileName.textContent = '';
+      badgeResolution.textContent = '-';
+      frameTableBody.innerHTML = '';
+      const frameListBadge = document.getElementById('frameListBadge');
+      if (frameListBadge) frameListBadge.textContent = '0 コマ';
+      frameSlider.max = 0;
+      frameSlider.value = 0;
+      frameCounter.textContent = '0 / 0';
+      [valImageRole, valFileSize, valDimensions, valEvenPixel, valDuration, valLoopCount, valFrameCount].forEach(el => { el.textContent = '-'; });
+      [statusImageRole, statusFileSize, statusDimensions, statusEvenPixel, statusDuration, statusLoopCount, statusFrameCount, overallStatusPill].forEach(el => {
+        el.className = 'pill';
+        el.textContent = '未読込';
+      });
+      updateQueueUI();
+    };
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>'"]/g, 
+        tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag)
+      );
+    }
+  </script>
+</body>
+</html>

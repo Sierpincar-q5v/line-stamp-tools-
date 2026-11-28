@@ -1,0 +1,2599 @@
+<!DOCTYPE html>
+<!--
+  LINEスタンプ APNG 背景透過・1ドット消しゴムツール
+  Created by Sierpincar
+  LINE STORE: https://store.line.me/stickershop/author/6779133/ja
+  YouTube:    https://www.youtube.com/@Sierpincar-q5v
+  ※完全ローカル動作（外部通信なし） / 個人・商用スタンプ制作ともに利用可
+-->
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LINEスタンプ APNG 背景透過・1ドット消しゴムツール</title>
+<style>
+  :root {
+    --bg-app: #181a1f;
+    --bg-panel: #21252b;
+    --bg-panel-2: #282c34;
+    --border: #353b45;
+    --text: #e6e9ef;
+    --text-muted: #9aa2b1;
+    --accent: #3b82f6;
+    --accent-hover: #2563eb;
+    --danger: #ef4444;
+    --success: #10b981;
+  }
+  * { box-sizing: border-box; user-select: none; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", "Yu Gothic UI", "Meiryo", sans-serif;
+    background: var(--bg-app);
+    color: var(--text);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* Header */
+  header {
+    height: 50px;
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 14px;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    font-size: 14px;
+  }
+  .brand span.badge {
+    font-size: 11px;
+    background: #2b3548;
+    color: #93c5fd;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-weight: 600;
+  }
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: 6px;
+  }
+  .nav-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 9px;
+    border-radius: 6px;
+    background: var(--bg-panel-2);
+    border: 1px solid var(--border);
+    color: #93c5fd;
+    text-decoration: none;
+    font-size: 11.5px;
+    font-weight: 600;
+    transition: background 0.12s, border-color 0.12s;
+  }
+  .nav-link:hover {
+    background: #323842;
+    border-color: #60a5fa;
+    color: #dbeafe;
+  }
+  .toolbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  button.toggle-active {
+    background: #3b1d36;
+    border-color: #f43f5e;
+    color: #fda4af;
+  }
+  button.compare-active {
+    background: #1e3a5f;
+    border-color: #38bdf8;
+    color: #bae6fd;
+  }
+  .outline-width-row {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 8px;
+  }
+  .outline-width-btn {
+    flex: 1;
+    justify-content: center;
+    padding: 4px 6px;
+    font-size: 11px;
+  }
+  .outline-width-btn.active {
+    background: #253652;
+    border-color: var(--accent);
+    color: #93c5fd;
+  }
+  .denoise-row {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+  .denoise-select {
+    background: var(--bg-panel-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 6px;
+    font-size: 11.5px;
+    flex: 1;
+  }
+
+  button, .btn {
+    background: var(--bg-panel-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 11px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: background 0.12s, border-color 0.12s;
+  }
+  button:hover:not(:disabled) {
+    background: #323842;
+    border-color: #4b5563;
+  }
+  button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  button.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  button.primary:hover:not(:disabled) {
+    background: var(--accent-hover);
+  }
+  button.success {
+    background: var(--success);
+    border-color: var(--success);
+    color: #06281e;
+  }
+  button.success:hover:not(:disabled) {
+    filter: brightness(1.08);
+  }
+  button.active {
+    background: #1d4ed8;
+    border-color: #60a5fa;
+    color: #fff;
+  }
+
+  /* Main layout */
+  .workspace {
+    flex: 1;
+    display: flex;
+    min-height: 0;
+  }
+
+  /* Left Tools Sidebar */
+  .tools-sidebar {
+    width: 240px;
+    background: var(--bg-panel);
+    border-right: 1px solid var(--border);
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    overflow-y: auto;
+    flex-shrink: 0;
+  }
+  .section-title {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+  }
+  .tool-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .tool-btn {
+    flex-direction: column;
+    padding: 9px 6px;
+    font-size: 11px;
+    justify-content: center;
+    text-align: center;
+  }
+  .control-row {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin-bottom: 8px;
+  }
+  .control-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .control-label strong {
+    color: var(--text);
+  }
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+  .bg-swatches {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+  .swatch {
+    height: 28px;
+    border-radius: 5px;
+    border: 2px solid var(--border);
+    cursor: pointer;
+    position: relative;
+  }
+  .swatch.active {
+    border-color: #60a5fa;
+    box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.35);
+  }
+  .swatch-checker {
+    background-image:
+      linear-gradient(45deg, #ccc 25%, transparent 25%),
+      linear-gradient(-45deg, #ccc 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #ccc 75%),
+      linear-gradient(-45deg, transparent 75%, #ccc 75%);
+    background-size: 12px 12px;
+    background-position: 0 0, 0 6px, 6px -6px, -6px 0;
+    background-color: #fff;
+  }
+  .swatch-line { background: #7494c0; }
+  .swatch-white { background: #ffffff; }
+  .swatch-gray { background: #8e949e; }
+  .swatch-dark { background: #1a1a1a; }
+  .swatch-pink { background: #f4b4cc; }
+  .swatch-mint { background: #9be3c2; }
+
+  .checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .checkbox-row input { cursor: pointer; }
+
+  /* Center Canvas Area */
+  .center-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    background: #121417;
+  }
+  .canvas-toolbar {
+    min-height: 38px;
+    background: var(--bg-panel-2);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 12px;
+    gap: 6px;
+    font-size: 12px;
+    flex-shrink: 0;
+  }
+  .zoom-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .canvas-viewport {
+    flex: 1;
+    overflow: auto;
+    display: flex;
+    padding: 24px;
+    position: relative;
+  }
+  .canvas-stage {
+    position: relative;
+    margin: auto;
+    box-shadow: 0 10px 35px rgba(0, 0, 0, 0.55);
+    border: 1px solid #4b5563;
+    flex-shrink: 0;
+  }
+  .canvas-stage.bg-checker {
+    background-image:
+      linear-gradient(45deg, #d1d5db 25%, transparent 25%),
+      linear-gradient(-45deg, #d1d5db 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #d1d5db 75%),
+      linear-gradient(-45deg, transparent 75%, #d1d5db 75%);
+    background-size: 16px 16px;
+    background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+    background-color: #f3f4f6;
+  }
+  .canvas-stage.bg-line { background: #7494c0; }
+  .canvas-stage.bg-white { background: #ffffff; }
+  .canvas-stage.bg-gray { background: #8e949e; }
+  .canvas-stage.bg-dark { background: #1a1a1a; }
+  .canvas-stage.bg-pink { background: #f4b4cc; }
+  .canvas-stage.bg-mint { background: #9be3c2; }
+
+  #editCanvas {
+    display: block;
+    image-rendering: pixelated;
+    cursor: crosshair;
+  }
+  #overlayCanvas {
+    position: absolute;
+    left: 0;
+    top: 0;
+    pointer-events: none;
+  }
+
+  .drop-placeholder {
+    position: absolute;
+    inset: 24px;
+    border: 2px dashed #4b5563;
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    color: var(--text-muted);
+    background: rgba(33, 37, 43, 0.7);
+    z-index: 10;
+    text-align: center;
+    padding: 20px;
+  }
+  .drop-placeholder.dragover {
+    border-color: var(--accent);
+    background: rgba(59, 130, 246, 0.12);
+    color: #fff;
+  }
+
+  /* Right Preview Sidebar & Resizer */
+  .resizer {
+    width: 6px;
+    background: var(--border);
+    cursor: ew-resize;
+    flex-shrink: 0;
+    position: relative;
+    transition: background 0.15s;
+  }
+  .resizer::after {
+    content: "";
+    position: absolute;
+    left: 2px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 2px;
+    height: 36px;
+    border-radius: 2px;
+    background: #6b7280;
+  }
+  .resizer:hover, .resizer.active {
+    background: var(--accent);
+  }
+  .resizer:hover::after, .resizer.active::after {
+    background: #fff;
+  }
+  .preview-sidebar {
+    width: clamp(340px, 28vw, 520px);
+    min-width: 240px;
+    max-width: 720px;
+    background: var(--bg-panel);
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    flex-shrink: 0;
+    overflow-y: auto;
+  }
+  .preview-box {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 260px;
+  }
+  #previewCanvas {
+    width: 100%;
+    height: auto;
+    max-height: 520px;
+    object-fit: contain;
+    image-rendering: auto;
+  }
+  .meta-box {
+    background: var(--bg-panel-2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-size: 12px;
+    line-height: 1.6;
+  }
+  .meta-box div {
+    display: flex;
+    justify-content: space-between;
+  }
+  .meta-box span.label { color: var(--text-muted); }
+  .size-ok { color: #34d399; }
+  .size-over { color: #f87171; }
+
+  /* Bottom Frames Strip */
+  .frames-panel {
+    height: 142px;
+    background: var(--bg-panel);
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+  }
+  .frames-header {
+    height: 28px;
+    padding: 0 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+  .frames-list {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    overflow-x: auto;
+  }
+  .frame-card {
+    flex-shrink: 0;
+    width: 96px;
+    height: 94px;
+    background: var(--bg-panel-2);
+    border: 2px solid var(--border);
+    border-radius: 6px;
+    padding: 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    position: relative;
+  }
+  .frame-card:hover { border-color: #6b7280; }
+  .frame-card.active {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.35);
+  }
+  .frame-thumb-wrap {
+    width: 84px;
+    height: 66px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  .frame-thumb-wrap canvas {
+    max-width: 100%;
+    max-height: 100%;
+  }
+  .frame-label {
+    font-size: 10px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .edited-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--success);
+    display: none;
+  }
+  .frame-card.edited .edited-dot { display: inline-block; }
+
+  .status-toast {
+    position: fixed;
+    bottom: 155px;
+    right: 256px;
+    background: #111827;
+    border: 1px solid #374151;
+    color: #fff;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 12px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+    z-index: 50;
+  }
+  .status-toast.show { opacity: 1; }
+
+  .credit-box {
+    margin-top: auto;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+  .credit-author {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+  .credit-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .credit-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border-radius: 5px;
+    background: var(--bg-panel-2);
+    border: 1px solid var(--border);
+    color: #93c5fd;
+    text-decoration: none;
+    font-size: 11px;
+    font-weight: 600;
+    transition: background 0.12s, border-color 0.12s;
+  }
+  .credit-link:hover {
+    background: #323842;
+    border-color: #60a5fa;
+    color: #bfdbfe;
+  }
+  .credit-note {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    line-height: 1.55;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <span>APNG 背景透過・1ドット消しゴム</span>
+    <span class="badge">LINEスタンプ 320×270 / 370×320 対応</span>
+    <nav class="nav-links" aria-label="ツール切替">
+      <a class="nav-link" href="index.html">🏠 トップ</a>
+      <a class="nav-link" href="optimizer.html">✨ 一括最適化ツールへ</a>
+    </nav>
+  </div>
+  <div class="header-actions">
+    <input type="file" id="fileInput" accept=".png,image/png" hidden>
+    <button id="openBtn" class="primary">APNG / PNG を開く</button>
+    <button id="undoBtn" disabled title="Ctrl+Z / Cmd+Z">元に戻す</button>
+    <button id="redoBtn" disabled title="Ctrl+Y / Cmd+Shift+Z">やり直し</button>
+    <label class="checkbox-row" style="font-size:11px; margin:0 4px;" title="LINE審査(1MB以下)向けに256色パレットで軽量化します">
+      <input type="checkbox" id="optimizeSize">
+      <span>軽量化(256色)</span>
+    </label>
+    <button id="exportBtn" class="success" disabled>APNG 保存</button>
+  </div>
+</header>
+
+<div class="workspace">
+  <!-- Left Tools -->
+  <aside class="tools-sidebar">
+    <div>
+      <div class="section-title">ツール</div>
+      <div class="tool-grid">
+        <button class="tool-btn active" data-tool="eraser" title="ドラッグで透明化">
+          <span>🧽</span><span>消しゴム</span>
+        </button>
+        <button class="tool-btn" data-tool="rect" title="ドラッグで四角形エリアを一気に消去">
+          <span>⬜</span><span>矩形消し</span>
+        </button>
+        <button class="tool-btn" data-tool="magic" title="クリックで同色領域を透過">
+          <span>✨</span><span>マジック消し</span>
+        </button>
+        <button class="tool-btn" data-tool="restore" title="元画像から復元">
+          <span>🖌️</span><span>復元ブラシ</span>
+        </button>
+        <button class="tool-btn" data-tool="pan" title="ドラッグで画面を上下左右に移動 (Space+ドラッグでも可)" style="grid-column: span 2;">
+          <span>✋</span><span>移動(パン)</span>
+        </button>
+      </div>
+    </div>
+
+    <div id="brushControls">
+      <div class="section-title">ブラシ設定</div>
+      <div class="control-row">
+        <div class="control-label">
+          <span>サイズ</span>
+          <strong id="brushSizeVal">1 px</strong>
+        </div>
+        <input type="range" id="brushSize" min="1" max="30" value="1">
+      </div>
+      <div style="display:flex; gap:4px; margin-bottom:8px;">
+        <button class="size-preset active" data-size="1" style="flex:1;justify-content:center;">1px</button>
+        <button class="size-preset" data-size="3" style="flex:1;justify-content:center;">3px</button>
+        <button class="size-preset" data-size="6" style="flex:1;justify-content:center;">6px</button>
+        <button class="size-preset" data-size="15" style="flex:1;justify-content:center;">15px</button>
+      </div>
+      <label class="checkbox-row">
+        <input type="checkbox" id="squareBrush" checked>
+        <span>1ドット正確に四角形で消す</span>
+      </label>
+    </div>
+
+    <div id="magicControls" style="display:none;">
+      <div class="section-title">マジック消しゴム設定</div>
+      <div class="control-row">
+        <div class="control-label">
+          <span>色の許容値</span>
+          <strong id="toleranceVal">28</strong>
+        </div>
+        <input type="range" id="tolerance" min="2" max="90" value="28">
+      </div>
+      <label class="checkbox-row" style="margin:6px 0;" title="マジック消しゴムで透過した直後、周囲のフチを1pxだけ削って白背景のモヤ（フリンジ）を軽減します">
+        <input type="checkbox" id="shrinkMagicEdge">
+        <span>境界を1px収縮（白モヤ軽減）</span>
+      </label>
+      <div style="font-size:11px; color:var(--text-muted); line-height:1.45;">
+        背景の消し残りやパーツの隙間の色残り等をクリックすると、同じ色の塊を一発で透過します。
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title">白フチ補完オプション</div>
+      <div class="outline-width-row" title="補完する白フチの太さ">
+        <button class="outline-width-btn" data-ow="1">1px</button>
+        <button class="outline-width-btn active" data-ow="2">2px</button>
+        <button class="outline-width-btn" data-ow="3">3px</button>
+      </div>
+      <label class="checkbox-row" style="margin-bottom:8px;">
+        <input type="checkbox" id="autoWhiteOutline">
+        <span>消した境界に白フチを自動補完</span>
+      </label>
+      <button id="addOutlineBtn" style="width:100%; justify-content:center;" disabled>
+        このフレームに2px白フチを補完
+      </button>
+    </div>
+
+    <div>
+      <div class="section-title">孤立チリ自動消去</div>
+      <div class="denoise-row">
+        <select id="denoiseMaxArea" class="denoise-select" title="本体と繋がっていない孤立ピクセル塊の最大面積">
+          <option value="5">5px以下のチリ</option>
+          <option value="12" selected>12px以下のチリ</option>
+          <option value="25">25px以下のチリ</option>
+        </select>
+      </div>
+      <button id="denoiseBtn" style="width:100%; justify-content:center;" disabled title="キャラ本体と繋がっていない小さいゴミを一括削除します">
+        🧹 小さいチリを自動消去
+      </button>
+    </div>
+
+    <div>
+      <div class="section-title">確認用背景色</div>
+      <div class="bg-swatches">
+        <div class="swatch swatch-checker active" data-bg="checker" title="透明チェック柄（市松）"></div>
+        <div class="swatch swatch-line" data-bg="line" title="LINEトーク風 青"></div>
+        <div class="swatch swatch-white" data-bg="white" title="白"></div>
+        <div class="swatch swatch-gray" data-bg="gray" title="グレー"></div>
+        <div class="swatch swatch-dark" data-bg="dark" title="黒（ダークモード）"></div>
+        <div class="swatch swatch-pink" data-bg="pink" title="ピンク"></div>
+        <div class="swatch swatch-mint" data-bg="mint" title="ミント"></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title">表示・リセット</div>
+      <label class="checkbox-row" style="margin-bottom:6px;">
+        <input type="checkbox" id="showGrid" checked>
+        <span>1px ドットグリッド表示（4倍以上）</span>
+      </label>
+      <label class="checkbox-row" style="margin-bottom:6px;" title="LINE審査で推奨される上下左右10pxの余白枠を点線で表示します">
+        <input type="checkbox" id="showMarginGuide">
+        <span>📏 10px 余白ガイド枠を表示</span>
+      </label>
+      <label class="checkbox-row" style="margin-bottom:8px;" title="半透明のゴミや消し残りを蛍光色で強調表示します">
+        <input type="checkbox" id="highlightAlpha">
+        <span>🔍 ゴミ・半透明チリ強調</span>
+      </label>
+      <button id="resetFrameBtn" style="width:100%; justify-content:center;" disabled>
+        このフレームを初期状態に戻す
+      </button>
+    </div>
+  </aside>
+
+  <!-- Center Canvas -->
+  <main class="center-area">
+    <div class="canvas-toolbar">
+      <div id="coordInfo">座標: -, - | RGBA: -</div>
+      <div class="toolbar-actions">
+        <button id="highlightAlphaBtn" title="半透明のゴミ・消し残りを蛍光色で強調表示">🔍 ゴミ強調</button>
+        <button id="marginGuideBtn" title="上下左右10pxの推奨余白ガイドを表示">📏 10px余白</button>
+        <button id="compareOrigBtn" disabled title="押している間だけ編集前の元画像を表示（キーボード B 長押しでも可）">👀 元画像比較</button>
+        <div class="zoom-controls">
+          <span>拡大:</span>
+          <button id="zoomOutBtn">-</button>
+          <strong id="zoomVal" style="min-width:42px; text-align:center;">4x</strong>
+          <button id="zoomInBtn">+</button>
+          <button id="zoomFitBtn">全体</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="canvas-viewport" id="viewport">
+      <div class="drop-placeholder" id="dropZone">
+        <div style="font-size:32px;">🖼️</div>
+        <div style="font-size:15px; font-weight:700; color:var(--text);">APNG または PNG ファイルをここにドロップ</div>
+        <div style="font-size:12px;">または右上の「APNG / PNG を開く」から選択（320×270 / 370×320 など全サイズ対応）</div>
+        <div style="font-size:11px; color:#93c5fd; margin-top:4px;">🔒 画像はブラウザ内のみで処理され、外部サーバーに送信されることはありません</div>
+      </div>
+
+      <div class="canvas-stage bg-checker" id="canvasStage" style="display:none;">
+        <canvas id="editCanvas"></canvas>
+        <canvas id="overlayCanvas"></canvas>
+      </div>
+    </div>
+  </main>
+
+  <div class="resizer" id="previewResizer" title="左右にドラッグしてプレビュー幅を調整（ダブルクリックで初期幅に戻す）"></div>
+
+  <!-- Right Preview -->
+  <aside class="preview-sidebar" id="previewSidebar">
+    <div>
+      <div class="section-title">アニメーションプレビュー</div>
+      <div class="preview-box canvas-stage bg-checker" id="previewBox">
+        <canvas id="previewCanvas"></canvas>
+      </div>
+      <div style="display:flex; gap:6px; margin-top:8px;">
+        <button id="playToggleBtn" style="flex:1; justify-content:center;" disabled>⏸ 一時停止</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title">ファイル情報</div>
+      <div class="meta-box">
+        <div><span class="label">ファイル名</span><strong id="metaName">-</strong></div>
+        <div><span class="label">サイズ</span><strong id="metaSize">-</strong></div>
+        <div><span class="label">ファイルサイズ</span><strong id="metaFileSize">-</strong></div>
+        <div><span class="label">書き出し容量</span><strong id="metaExportSize">-</strong></div>
+        <div><span class="label">フレーム数</span><strong id="metaFrames">-</strong></div>
+        <div><span class="label">ループ回数</span><strong id="metaPlays">-</strong></div>
+        <div><span class="label">出力形式</span><strong id="metaType">-</strong></div>
+      </div>
+    </div>
+
+    <div style="font-size:11px; color:var(--text-muted); line-height:1.5;">
+      <strong>ショートカット:</strong><br>
+      ・<code>Ctrl / Cmd + Z</code> : 元に戻す<br>
+      ・<code>Ctrl + Y</code> / <code>Cmd + Shift + Z</code> : やり直し<br>
+      ・<code>[</code> / <code>]</code> : ブラシサイズ変更<br>
+      ・<code>←</code> / <code>→</code> : 前後のフレーム移動<br>
+      ・<code>B</code> 長押し : 編集前の元画像と比較<br>
+      ・<code>Space+ドラッグ</code> / <code>右ドラッグ</code> : 画面移動<br>
+      ・ホイール : 拡大 / 縮小
+    </div>
+
+    <div class="credit-box">
+      <div class="credit-author">Created by Sierpincar</div>
+      <div class="credit-links">
+        <a class="credit-link" href="https://store.line.me/stickershop/author/6779133/ja" target="_blank" rel="noopener noreferrer">LINEスタンプ</a>
+        <a class="credit-link" href="https://www.youtube.com/@Sierpincar-q5v" target="_blank" rel="noopener noreferrer">YouTube</a>
+      </div>
+      <div class="credit-note">
+        ※完全ローカル動作（画像は外部送信されません）。個人・商用スタンプ制作ともにご自由にお使いいただけます。個人制作の無料ツールのため、動作保証・個別サポートはございません。
+      </div>
+    </div>
+  </aside>
+</div>
+
+<!-- Bottom Frames Strip -->
+<section class="frames-panel">
+  <div class="frames-header">
+    <div style="display:flex; align-items:center; gap:14px;">
+      <span id="framesStatus">フレーム一覧（クリックで切り替え）</span>
+      <label class="checkbox-row" style="color:#93c5fd; font-weight:700;" title="ONにすると消しゴム・矩形消し・マジック消し・白フチ補完が全フレームの同じ座標に一括適用されます">
+        <input type="checkbox" id="applyAllFrames">
+        <span>🔁 全フレームに一括適用</span>
+      </label>
+    </div>
+    <span id="editedCount">編集済み: 0 フレーム</span>
+  </div>
+  <div class="frames-list" id="framesList"></div>
+</section>
+
+<div class="status-toast" id="toast"></div>
+
+<script>
+(() => {
+  // =========================================================
+  // 1. CRC32 & Zlib Helpers (Zero external dependencies)
+  // =========================================================
+  const CRC_TABLE = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) {
+      c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+    }
+    CRC_TABLE[n] = c >>> 0;
+  }
+  function crc32(bytes, start = 0, len = bytes.length - start) {
+    let c = 0xffffffff;
+    for (let i = 0; i < len; i++) {
+      c = CRC_TABLE[(c ^ bytes[start + i]) & 0xff] ^ (c >>> 8);
+    }
+    return (c ^ 0xffffffff) >>> 0;
+  }
+
+  async function zlibDecompress(compressed) {
+    const ds = new DecompressionStream('deflate');
+    const writer = ds.writable.getWriter();
+    writer.write(compressed);
+    writer.close();
+    const out = await new Response(ds.readable).arrayBuffer();
+    return new Uint8Array(out);
+  }
+
+  async function zlibCompress(raw) {
+    const cs = new CompressionStream('deflate');
+    const writer = cs.writable.getWriter();
+    writer.write(raw);
+    writer.close();
+    const out = await new Response(cs.readable).arrayBuffer();
+    return new Uint8Array(out);
+  }
+
+  // =========================================================
+  // 2. Pure JS APNG / PNG Decoder
+  // =========================================================
+  function readU32(u8, o) {
+    return ((u8[o] << 24) | (u8[o+1] << 16) | (u8[o+2] << 8) | u8[o+3]) >>> 0;
+  }
+  function readU16(u8, o) {
+    return ((u8[o] << 8) | u8[o+1]) >>> 0;
+  }
+  function writeU32(u8, o, v) {
+    u8[o] = (v >>> 24) & 0xff; u8[o+1] = (v >>> 16) & 0xff;
+    u8[o+2] = (v >>> 8) & 0xff; u8[o+3] = v & 0xff;
+  }
+  function writeU16(u8, o, v) {
+    u8[o] = (v >>> 8) & 0xff; u8[o+1] = v & 0xff;
+  }
+
+  function paeth(a, b, c) {
+    const p = a + b - c;
+    const pa = Math.abs(p - a);
+    const pb = Math.abs(p - b);
+    const pc = Math.abs(p - c);
+    if (pa <= pb && pa <= pc) return a;
+    if (pb <= pc) return b;
+    return c;
+  }
+
+  function unfilterScanlines(raw, w, h, bpp) {
+    const stride = w * bpp;
+    const out = new Uint8Array(h * stride);
+    let inPos = 0;
+    for (let y = 0; y < h; y++) {
+      const filter = raw[inPos++];
+      const rowStart = y * stride;
+      for (let x = 0; x < stride; x++) {
+        const val = raw[inPos++];
+        const a = x >= bpp ? out[rowStart + x - bpp] : 0;
+        const b = y > 0 ? out[rowStart - stride + x] : 0;
+        const c = (x >= bpp && y > 0) ? out[rowStart - stride + x - bpp] : 0;
+        let res = val;
+        if (filter === 1) res = (val + a) & 0xff;
+        else if (filter === 2) res = (val + b) & 0xff;
+        else if (filter === 3) res = (val + ((a + b) >> 1)) & 0xff;
+        else if (filter === 4) res = (val + paeth(a, b, c)) & 0xff;
+        out[rowStart + x] = res;
+      }
+    }
+    return out;
+  }
+
+  function decodePixelsToRGBA(unfiltered, w, h, colorType, bitDepth, plte, trns) {
+    const rgba = new Uint8ClampedArray(w * h * 4);
+    if (bitDepth !== 8) {
+      throw new Error(`未対応のビット深度です: ${bitDepth}bit`);
+    }
+    if (colorType === 6) {
+      rgba.set(unfiltered);
+    } else if (colorType === 2) {
+      for (let i = 0, j = 0; i < w * h; i++, j += 3) {
+        const o = i * 4;
+        rgba[o] = unfiltered[j]; rgba[o+1] = unfiltered[j+1]; rgba[o+2] = unfiltered[j+2]; rgba[o+3] = 255;
+      }
+    } else if (colorType === 3) {
+      for (let i = 0; i < w * h; i++) {
+        const idx = unfiltered[i];
+        const o = i * 4;
+        rgba[o]   = plte ? plte[idx * 3]     : 0;
+        rgba[o+1] = plte ? plte[idx * 3 + 1] : 0;
+        rgba[o+2] = plte ? plte[idx * 3 + 2] : 0;
+        rgba[o+3] = (trns && idx < trns.length) ? trns[idx] : 255;
+      }
+    } else if (colorType === 0) {
+      for (let i = 0; i < w * h; i++) {
+        const v = unfiltered[i];
+        const o = i * 4;
+        rgba[o] = v; rgba[o+1] = v; rgba[o+2] = v; rgba[o+3] = 255;
+      }
+    } else if (colorType === 4) {
+      for (let i = 0, j = 0; i < w * h; i++, j += 2) {
+        const v = unfiltered[j];
+        const o = i * 4;
+        rgba[o] = v; rgba[o+1] = v; rgba[o+2] = v; rgba[o+3] = unfiltered[j+1];
+      }
+    } else {
+      throw new Error(`未対応のカラータイプです: ${colorType}`);
+    }
+    return rgba;
+  }
+
+  function concatChunks(arrList) {
+    const total = arrList.reduce((s, a) => s + a.length, 0);
+    const out = new Uint8Array(total);
+    let offset = 0;
+    for (const a of arrList) { out.set(a, offset); offset += a.length; }
+    return out;
+  }
+
+  async function decodeAPNG(arrayBuffer) {
+    const u8 = new Uint8Array(arrayBuffer);
+    const sig = [137, 80, 78, 71, 13, 10, 26, 10];
+    for (let i = 0; i < 8; i++) {
+      if (u8[i] !== sig[i]) throw new Error('PNG / APNG ファイルではありません。');
+    }
+
+    let pos = 8;
+    let width = 0, height = 0, bitDepth = 8, colorType = 6;
+    let plte = null, trns = null;
+    let isAPNG = false, numPlays = 0;
+    const rawFrames = [];
+    let currentFcTL = null;
+    let idatChunks = [];
+
+    while (pos < u8.length) {
+      const len = readU32(u8, pos);
+      const type = String.fromCharCode(u8[pos+4], u8[pos+5], u8[pos+6], u8[pos+7]);
+      const data = u8.subarray(pos + 8, pos + 8 + len);
+
+      if (type === 'IHDR') {
+        width = readU32(data, 0);
+        height = readU32(data, 4);
+        bitDepth = data[8];
+        colorType = data[9];
+      } else if (type === 'PLTE') {
+        plte = new Uint8Array(data);
+      } else if (type === 'tRNS') {
+        trns = new Uint8Array(data);
+      } else if (type === 'acTL') {
+        isAPNG = true;
+        numPlays = readU32(data, 4);
+      } else if (type === 'fcTL') {
+        if (currentFcTL && currentFcTL.dataChunks.length > 0) {
+          rawFrames.push(currentFcTL);
+        }
+        currentFcTL = {
+          w: readU32(data, 4),
+          h: readU32(data, 8),
+          x: readU32(data, 12),
+          y: readU32(data, 16),
+          delayNum: readU16(data, 20),
+          delayDen: readU16(data, 22) || 100,
+          disposeOp: data[24],
+          blendOp: data[25],
+          dataChunks: []
+        };
+      } else if (type === 'IDAT') {
+        if (currentFcTL) currentFcTL.dataChunks.push(new Uint8Array(data));
+        else idatChunks.push(new Uint8Array(data));
+      } else if (type === 'fdAT') {
+        if (currentFcTL) currentFcTL.dataChunks.push(new Uint8Array(data.subarray(4)));
+      } else if (type === 'IEND') {
+        if (currentFcTL && currentFcTL.dataChunks.length > 0) {
+          rawFrames.push(currentFcTL);
+        }
+        break;
+      }
+      pos += 12 + len;
+    }
+
+    const bppMap = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 };
+    const bpp = bppMap[colorType] || 4;
+
+    if (!isAPNG || rawFrames.length === 0) {
+      // Static PNG
+      const raw = await zlibDecompress(concatChunks(idatChunks));
+      const unf = unfilterScanlines(raw, width, height, bpp);
+      const rgba = decodePixelsToRGBA(unf, width, height, colorType, bitDepth, plte, trns);
+      return {
+        width, height, isAPNG: false, numPlays: 0,
+        frames: [{ rgba, origRgba: new Uint8ClampedArray(rgba), delayNum: 100, delayDen: 1000, edited: false }]
+      };
+    }
+
+    // Compose APNG frames onto full-size canvas following disposeOp & blendOp
+    const frames = [];
+    let canvasBuf = new Uint8ClampedArray(width * height * 4);
+    let prevCanvasBuf = null;
+
+    for (let f = 0; f < rawFrames.length; f++) {
+      const rf = rawFrames[f];
+      if (rf.disposeOp === 2) {
+        prevCanvasBuf = new Uint8ClampedArray(canvasBuf);
+      }
+
+      const raw = await zlibDecompress(concatChunks(rf.dataChunks));
+      const unf = unfilterScanlines(raw, rf.w, rf.h, bpp);
+      const patch = decodePixelsToRGBA(unf, rf.w, rf.h, colorType, bitDepth, plte, trns);
+
+      for (let py = 0; py < rf.h; py++) {
+        const cy = rf.y + py;
+        if (cy >= height) continue;
+        for (let px = 0; px < rf.w; px++) {
+          const cx = rf.x + px;
+          if (cx >= width) continue;
+          const si = (py * rf.w + px) * 4;
+          const di = (cy * width + cx) * 4;
+
+          if (rf.blendOp === 0) {
+            canvasBuf[di]   = patch[si];
+            canvasBuf[di+1] = patch[si+1];
+            canvasBuf[di+2] = patch[si+2];
+            canvasBuf[di+3] = patch[si+3];
+          } else {
+            const sa = patch[si+3] / 255;
+            const da = canvasBuf[di+3] / 255;
+            const outA = sa + da * (1 - sa);
+            if (outA > 0) {
+              canvasBuf[di]   = Math.round((patch[si] * sa + canvasBuf[di] * da * (1 - sa)) / outA);
+              canvasBuf[di+1] = Math.round((patch[si+1] * sa + canvasBuf[di+1] * da * (1 - sa)) / outA);
+              canvasBuf[di+2] = Math.round((patch[si+2] * sa + canvasBuf[di+2] * da * (1 - sa)) / outA);
+              canvasBuf[di+3] = Math.round(outA * 255);
+            }
+          }
+        }
+      }
+
+      const frameSnap = new Uint8ClampedArray(canvasBuf);
+      frames.push({
+        rgba: frameSnap,
+        origRgba: new Uint8ClampedArray(frameSnap),
+        delayNum: rf.delayNum,
+        delayDen: rf.delayDen,
+        edited: false
+      });
+
+      // Dispose for next frame
+      if (rf.disposeOp === 1) {
+        for (let py = 0; py < rf.h; py++) {
+          const cy = rf.y + py;
+          if (cy >= height) continue;
+          for (let px = 0; px < rf.w; px++) {
+            const cx = rf.x + px;
+            if (cx >= width) continue;
+            const di = (cy * width + cx) * 4;
+            canvasBuf[di] = 0; canvasBuf[di+1] = 0; canvasBuf[di+2] = 0; canvasBuf[di+3] = 0;
+          }
+        }
+      } else if (rf.disposeOp === 2 && prevCanvasBuf) {
+        canvasBuf = prevCanvasBuf;
+      }
+    }
+
+    return { width, height, isAPNG: true, numPlays, frames };
+  }
+
+  // =========================================================
+  // 3. Pure JS APNG / PNG Encoder (Adaptive Sub/Up/Paeth)
+  // =========================================================
+  function makeChunk(typeStr, data) {
+    const out = new Uint8Array(12 + data.length);
+    writeU32(out, 0, data.length);
+    for (let i = 0; i < 4; i++) out[4 + i] = typeStr.charCodeAt(i);
+    out.set(data, 8);
+    const c = crc32(out, 4, 4 + data.length);
+    writeU32(out, 8 + data.length, c);
+    return out;
+  }
+
+  function filterScanlines(buf, w, h, bpp) {
+    const stride = w * bpp;
+    const out = new Uint8Array(h * (stride + 1));
+    if (bpp === 1) {
+      // Indexed palette PNG: Filter None (0) compresses far better than Paeth!
+      for (let y = 0; y < h; y++) {
+        const rowIn = y * stride;
+        const rowOut = y * (stride + 1);
+        out[rowOut] = 0;
+        out.set(buf.subarray(rowIn, rowIn + stride), rowOut + 1);
+      }
+      return out;
+    }
+    for (let y = 0; y < h; y++) {
+      const rowIn = y * stride;
+      const rowOut = y * (stride + 1);
+      out[rowOut] = 4; // Paeth for RGBA
+      for (let x = 0; x < stride; x++) {
+        const val = buf[rowIn + x];
+        const a = x >= bpp ? buf[rowIn + x - bpp] : 0;
+        const b = y > 0 ? buf[rowIn - stride + x] : 0;
+        const c = (x >= bpp && y > 0) ? buf[rowIn - stride + x - bpp] : 0;
+        out[rowOut + 1 + x] = (val - paeth(a, b, c)) & 0xff;
+      }
+    }
+    return out;
+  }
+
+  function buildPalette(frames, width, height, maxColors = 255) {
+    const buckets = new Map();
+    const step = frames.length > 10 ? 2 : 1;
+    // Slightly coarser quantization when fewer colors are requested
+    const shift = maxColors <= 96 ? 4 : 3;
+    for (let f = 0; f < frames.length; f++) {
+      const rgba = frames[f].rgba;
+      for (let i = 0; i < width * height; i += step) {
+        const p = i * 4;
+        const a = rgba[p + 3];
+        if (a < 16) continue;
+        const key = ((rgba[p] >> shift) << 14) | ((rgba[p+1] >> shift) << 9) | ((rgba[p+2] >> shift) << 4) | (a >> 4);
+        let b = buckets.get(key);
+        if (!b) { b = [0, 0, 0, 0, 0]; buckets.set(key, b); }
+        b[0] += rgba[p]; b[1] += rgba[p+1]; b[2] += rgba[p+2]; b[3] += a; b[4]++;
+      }
+    }
+    const sorted = Array.from(buckets.values()).sort((a, b) => b[4] - a[4]).slice(0, maxColors);
+    const palette = [[0, 0, 0, 0]]; // index 0 = transparent
+    for (const b of sorted) {
+      palette.push([
+        Math.round(b[0] / b[4]),
+        Math.round(b[1] / b[4]),
+        Math.round(b[2] / b[4]),
+        Math.round(b[3] / b[4])
+      ]);
+    }
+    const plte = new Uint8Array(palette.length * 3);
+    const trns = new Uint8Array(palette.length);
+    for (let i = 0; i < palette.length; i++) {
+      plte[i*3] = palette[i][0];
+      plte[i*3+1] = palette[i][1];
+      plte[i*3+2] = palette[i][2];
+      trns[i] = palette[i][3];
+    }
+    return { palette, plte, trns };
+  }
+
+  function mapToPalette(rgba, width, height, palette) {
+    const out = new Uint8Array(width * height);
+    const cache = new Map();
+    const plen = palette.length;
+    for (let i = 0; i < width * height; i++) {
+      const p = i * 4;
+      const a = rgba[p+3];
+      if (a < 16) { out[i] = 0; continue; }
+      const r = rgba[p], g = rgba[p+1], b = rgba[p+2];
+      const key = (r << 24) | (g << 16) | (b << 8) | a;
+      const cached = cache.get(key);
+      if (cached !== undefined) { out[i] = cached; continue; }
+      let best = 1, bestDist = 1e9;
+      for (let j = 1; j < plen; j++) {
+        const c = palette[j];
+        const dr = r - c[0], dg = g - c[1], db = b - c[2], da = a - c[3];
+        const d = dr*dr + dg*dg + db*db + da*da * 2;
+        if (d < bestDist) { bestDist = d; best = j; if (d === 0) break; }
+      }
+      if (cache.size < 32768) cache.set(key, best);
+      out[i] = best;
+    }
+    return out;
+  }
+
+  async function encodeAPNGSinglePass(state, optimizePalette, maxColors = 255) {
+    const { width, height, isAPNG, numPlays, frames } = state;
+    const parts = [new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])];
+
+    let palInfo = null;
+    if (optimizePalette) {
+      palInfo = buildPalette(frames, width, height, maxColors);
+    }
+
+    const ihdr = new Uint8Array(13);
+    writeU32(ihdr, 0, width);
+    writeU32(ihdr, 4, height);
+    ihdr[8] = 8; // bitDepth
+    ihdr[9] = optimizePalette ? 3 : 6; // Indexed or RGBA
+    parts.push(makeChunk('IHDR', ihdr));
+
+    if (optimizePalette && palInfo) {
+      parts.push(makeChunk('PLTE', palInfo.plte));
+      parts.push(makeChunk('tRNS', palInfo.trns));
+    }
+
+    const encodeFrame = async (rgba) => {
+      if (optimizePalette && palInfo) {
+        const idxBuf = mapToPalette(rgba, width, height, palInfo.palette);
+        return await zlibCompress(filterScanlines(idxBuf, width, height, 1));
+      }
+      return await zlibCompress(filterScanlines(rgba, width, height, 4));
+    };
+
+    if (isAPNG && frames.length > 1) {
+      const actl = new Uint8Array(8);
+      writeU32(actl, 0, frames.length);
+      writeU32(actl, 4, numPlays);
+      parts.push(makeChunk('acTL', actl));
+
+      let seq = 0;
+      for (let i = 0; i < frames.length; i++) {
+        const f = frames[i];
+        const fctl = new Uint8Array(26);
+        writeU32(fctl, 0, seq++);
+        writeU32(fctl, 4, width);
+        writeU32(fctl, 8, height);
+        writeU32(fctl, 12, 0);
+        writeU32(fctl, 16, 0);
+        writeU16(fctl, 20, f.delayNum);
+        writeU16(fctl, 22, f.delayDen);
+        fctl[24] = 1; // dispose: BACKGROUND
+        fctl[25] = 0; // blend: SOURCE
+        parts.push(makeChunk('fcTL', fctl));
+
+        const compressed = await encodeFrame(f.rgba);
+        if (i === 0) {
+          parts.push(makeChunk('IDAT', compressed));
+        } else {
+          const fdat = new Uint8Array(4 + compressed.length);
+          writeU32(fdat, 0, seq++);
+          fdat.set(compressed, 4);
+          parts.push(makeChunk('fdAT', fdat));
+        }
+      }
+    } else {
+      const compressed = await encodeFrame(frames[0].rgba);
+      parts.push(makeChunk('IDAT', compressed));
+    }
+
+    parts.push(makeChunk('IEND', new Uint8Array(0)));
+    return new Blob(parts, { type: 'image/png' });
+  }
+
+  async function encodeAPNG(state, optimizePalette) {
+    if (!optimizePalette) {
+      return await encodeAPNGSinglePass(state, false);
+    }
+    // Try 255 colors first; if still over LINE 1MB safety margin (1,000,000 bytes), step down automatically
+    const TARGET_BYTES = 1000000;
+    const steps = [255, 192, 128, 96, 64, 48, 32];
+    let bestBlob = null;
+    for (const maxColors of steps) {
+      const blob = await encodeAPNGSinglePass(state, true, maxColors);
+      bestBlob = blob;
+      if (blob.size <= TARGET_BYTES) break;
+    }
+    return bestBlob;
+  }
+
+  // =========================================================
+  // 4. App State & UI Elements
+  // =========================================================
+  const app = {
+    fileName: '',
+    width: 0,
+    height: 0,
+    isAPNG: false,
+    numPlays: 0,
+    frames: [],
+    currentIndex: 0,
+    zoom: 4,
+    tool: 'eraser', // 'eraser' | 'magic' | 'restore'
+    brushSize: 1,
+    squareBrush: true,
+    tolerance: 28,
+    bgMode: 'checker',
+    showGrid: true,
+    showMarginGuide: false,
+    highlightAlpha: false,
+    comparingOrig: false,
+    outlineWidth: 2,
+    playing: true,
+    playTimer: null,
+    playFrame: 0,
+    isDrawing: false,
+    lastPt: null,
+    undoStack: [],
+    redoStack: [],
+    currentSnapshot: null,
+    dirty: false
+  };
+
+  const els = {
+    fileInput: document.getElementById('fileInput'),
+    openBtn: document.getElementById('openBtn'),
+    undoBtn: document.getElementById('undoBtn'),
+    redoBtn: document.getElementById('redoBtn'),
+    exportBtn: document.getElementById('exportBtn'),
+    dropZone: document.getElementById('dropZone'),
+    viewport: document.getElementById('viewport'),
+    canvasStage: document.getElementById('canvasStage'),
+    editCanvas: document.getElementById('editCanvas'),
+    overlayCanvas: document.getElementById('overlayCanvas'),
+    previewBox: document.getElementById('previewBox'),
+    previewCanvas: document.getElementById('previewCanvas'),
+    playToggleBtn: document.getElementById('playToggleBtn'),
+    framesList: document.getElementById('framesList'),
+    framesStatus: document.getElementById('framesStatus'),
+    editedCount: document.getElementById('editedCount'),
+    coordInfo: document.getElementById('coordInfo'),
+    zoomVal: document.getElementById('zoomVal'),
+    zoomInBtn: document.getElementById('zoomInBtn'),
+    zoomOutBtn: document.getElementById('zoomOutBtn'),
+    zoomFitBtn: document.getElementById('zoomFitBtn'),
+    brushSize: document.getElementById('brushSize'),
+    brushSizeVal: document.getElementById('brushSizeVal'),
+    squareBrush: document.getElementById('squareBrush'),
+    tolerance: document.getElementById('tolerance'),
+    toleranceVal: document.getElementById('toleranceVal'),
+    brushControls: document.getElementById('brushControls'),
+    magicControls: document.getElementById('magicControls'),
+    autoWhiteOutline: document.getElementById('autoWhiteOutline'),
+    addOutlineBtn: document.getElementById('addOutlineBtn'),
+    shrinkMagicEdge: document.getElementById('shrinkMagicEdge'),
+    denoiseMaxArea: document.getElementById('denoiseMaxArea'),
+    denoiseBtn: document.getElementById('denoiseBtn'),
+    applyAllFrames: document.getElementById('applyAllFrames'),
+    showGrid: document.getElementById('showGrid'),
+    showMarginGuide: document.getElementById('showMarginGuide'),
+    highlightAlpha: document.getElementById('highlightAlpha'),
+    highlightAlphaBtn: document.getElementById('highlightAlphaBtn'),
+    marginGuideBtn: document.getElementById('marginGuideBtn'),
+    compareOrigBtn: document.getElementById('compareOrigBtn'),
+    resetFrameBtn: document.getElementById('resetFrameBtn'),
+    metaName: document.getElementById('metaName'),
+    metaSize: document.getElementById('metaSize'),
+    metaFileSize: document.getElementById('metaFileSize'),
+    metaExportSize: document.getElementById('metaExportSize'),
+    metaFrames: document.getElementById('metaFrames'),
+    metaPlays: document.getElementById('metaPlays'),
+    metaType: document.getElementById('metaType'),
+    toast: document.getElementById('toast')
+  };
+
+  function updateFileSizeEl(el, bytes) {
+    if (bytes == null) {
+      el.textContent = '-';
+      el.className = '';
+      return;
+    }
+    const over = bytes > 1048576;
+    el.textContent = over
+      ? `${(bytes / 1048576).toFixed(2)} MB (超過)`
+      : `${(bytes / 1024).toFixed(1)} KB`;
+    el.className = over ? 'size-over' : 'size-ok';
+  }
+
+  function showToast(msg) {
+    els.toast.textContent = msg;
+    els.toast.classList.add('show');
+    clearTimeout(els.toast._t);
+    els.toast._t = setTimeout(() => els.toast.classList.remove('show'), 2600);
+  }
+
+  function setDirty(flag) {
+    app.dirty = !!flag;
+    if (!els.exportBtn.disabled) {
+      els.exportBtn.textContent = app.dirty ? 'APNG 保存 ●' : 'APNG 保存';
+    }
+  }
+
+  window.addEventListener('beforeunload', (e) => {
+    if (app.dirty) {
+      e.preventDefault();
+      e.returnValue = '';
+    }
+  });
+
+  // =========================================================
+  // 5. File Loading
+  // =========================================================
+  async function loadFile(file) {
+    if (!file) return;
+    if (app.dirty && !confirm('編集中の未保存データがあります。保存せずに新しいファイルを開きますか？')) {
+      return;
+    }
+    try {
+      const buf = await file.arrayBuffer();
+      const decoded = await decodeAPNG(buf);
+      app.fileName = file.name;
+      app.width = decoded.width;
+      app.height = decoded.height;
+      app.isAPNG = decoded.isAPNG;
+      app.numPlays = decoded.numPlays;
+      app.frames = decoded.frames;
+      app.currentIndex = 0;
+      app.undoStack = [];
+      app.redoStack = [];
+      app.playing = true;
+
+      els.dropZone.style.display = 'none';
+      els.canvasStage.style.display = 'block';
+      els.exportBtn.disabled = false;
+      setDirty(false);
+      els.addOutlineBtn.disabled = false;
+      els.denoiseBtn.disabled = false;
+      els.compareOrigBtn.disabled = false;
+      els.resetFrameBtn.disabled = false;
+      els.playToggleBtn.disabled = !app.isAPNG;
+      els.playToggleBtn.textContent = '⏸ 一時停止';
+
+      els.metaName.textContent = file.name.length > 16 ? file.name.slice(0, 14) + '…' : file.name;
+      els.metaSize.textContent = `${app.width} × ${app.height}`;
+      updateFileSizeEl(els.metaFileSize, file.size);
+      updateFileSizeEl(els.metaExportSize, null);
+      els.metaFrames.textContent = `${app.frames.length} フレーム`;
+      els.metaPlays.textContent = app.isAPNG ? (app.numPlays === 0 ? '無限' : `${app.numPlays} 回`) : '-';
+      els.metaType.textContent = app.isAPNG ? 'APNG' : '静止画 PNG';
+
+      fitZoom();
+      buildFrameStrip();
+      selectFrame(0);
+      startPreviewLoop();
+      updateHistoryButtons();
+      showToast(`読み込み完了 (${app.frames.length}フレーム)`);
+    } catch (err) {
+      alert('読み込みに失敗しました: ' + err.message);
+    }
+  }
+
+  els.openBtn.addEventListener('click', () => els.fileInput.click());
+  els.fileInput.addEventListener('change', (e) => {
+    if (e.target.files[0]) loadFile(e.target.files[0]);
+    e.target.value = '';
+  });
+
+  ['dragenter', 'dragover'].forEach(ev => {
+    document.addEventListener(ev, (e) => {
+      e.preventDefault();
+      els.dropZone.classList.add('dragover');
+    });
+  });
+  ['dragleave', 'drop'].forEach(ev => {
+    document.addEventListener(ev, (e) => {
+      e.preventDefault();
+      els.dropZone.classList.remove('dragover');
+    });
+  });
+  document.addEventListener('drop', (e) => {
+    const file = e.dataTransfer?.files?.[0];
+    if (file) loadFile(file);
+  });
+
+  // =========================================================
+  // 6. Frame Strip & Rendering
+  // =========================================================
+  function buildFrameStrip() {
+    els.framesList.innerHTML = '';
+    app.frames.forEach((f, idx) => {
+      const card = document.createElement('div');
+      card.className = 'frame-card' + (idx === app.currentIndex ? ' active' : '') + (f.edited ? ' edited' : '');
+      card.dataset.idx = idx;
+
+      const wrap = document.createElement('div');
+      wrap.className = `frame-thumb-wrap bg-${app.bgMode}`;
+      const bgMap = {
+        line: '#7494c0',
+        white: '#ffffff',
+        gray: '#8e949e',
+        dark: '#1a1a1a',
+        pink: '#f4b4cc',
+        mint: '#9be3c2'
+      };
+      if (app.bgMode === 'checker') wrap.classList.add('swatch-checker');
+      else wrap.style.background = bgMap[app.bgMode] || '#ffffff';
+
+      const thumb = document.createElement('canvas');
+      thumb.width = app.width;
+      thumb.height = app.height;
+      wrap.appendChild(thumb);
+
+      const label = document.createElement('div');
+      label.className = 'frame-label';
+      label.innerHTML = `<span class="edited-dot"></span><span>#${String(idx + 1).padStart(2, '0')}</span>`;
+
+      card.appendChild(wrap);
+      card.appendChild(label);
+      card.addEventListener('click', () => selectFrame(idx));
+      els.framesList.appendChild(card);
+
+      renderBufferToCanvas(f.rgba, thumb);
+    });
+    updateEditedCount();
+  }
+
+  function updateThumb(idx) {
+    const card = els.framesList.children[idx];
+    if (!card) return;
+    const thumb = card.querySelector('canvas');
+    renderBufferToCanvas(app.frames[idx].rgba, thumb);
+    card.classList.toggle('edited', !!app.frames[idx].edited);
+    updateEditedCount();
+  }
+
+  function updateEditedCount() {
+    const count = app.frames.filter(f => f.edited).length;
+    els.editedCount.textContent = `編集済み: ${count} フレーム`;
+  }
+
+  function renderBufferToCanvas(rgba, canvas) {
+    const ctx = canvas.getContext('2d');
+    const imgData = new ImageData(rgba, app.width, app.height);
+    ctx.putImageData(imgData, 0, 0);
+  }
+
+  function selectFrame(idx) {
+    if (idx < 0 || idx >= app.frames.length) return;
+    app.currentIndex = idx;
+    Array.from(els.framesList.children).forEach((el, i) => {
+      el.classList.toggle('active', i === idx);
+    });
+    const activeCard = els.framesList.children[idx];
+    if (activeCard) activeCard.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+
+    els.framesStatus.textContent = `選択中: フレーム ${idx + 1} / ${app.frames.length}`;
+    renderMainCanvas();
+  }
+
+  function renderMainCanvas() {
+    if (!app.frames.length) return;
+    const { width: w, height: h, zoom } = app;
+
+    els.editCanvas.width = w;
+    els.editCanvas.height = h;
+    els.editCanvas.style.width = `${w * zoom}px`;
+    els.editCanvas.style.height = `${h * zoom}px`;
+
+    els.overlayCanvas.width = w * zoom;
+    els.overlayCanvas.height = h * zoom;
+
+    const frame = app.frames[app.currentIndex];
+    const srcBuf = app.comparingOrig ? frame.origRgba : frame.rgba;
+    app.dustRegions = [];
+    if (app.highlightAlpha && !app.comparingOrig) {
+      const vis = new Uint8ClampedArray(srcBuf);
+      const visited = new Uint8Array(w * h);
+      const comps = [];
+      let maxCompSize = 0;
+
+      for (let i = 0; i < w * h; i++) {
+        if (visited[i] || srcBuf[i * 4 + 3] === 0) continue;
+        const pixels = [];
+        const queue = [i];
+        visited[i] = 1;
+        let minX = w, minY = h, maxX = 0, maxY = 0;
+        while (queue.length > 0) {
+          const cur = queue.pop();
+          pixels.push(cur);
+          const cx = cur % w;
+          const cy = (cur / w) | 0;
+          if (cx < minX) minX = cx;
+          if (cx > maxX) maxX = cx;
+          if (cy < minY) minY = cy;
+          if (cy > maxY) maxY = cy;
+          for (let dy = -1; dy <= 1; dy++) {
+            const ny = cy + dy;
+            if (ny < 0 || ny >= h) continue;
+            for (let dx = -1; dx <= 1; dx++) {
+              if (dx === 0 && dy === 0) continue;
+              const nx = cx + dx;
+              if (nx < 0 || nx >= w) continue;
+              const ni = ny * w + nx;
+              if (!visited[ni] && srcBuf[ni * 4 + 3] > 0) {
+                visited[ni] = 1;
+                queue.push(ni);
+              }
+            }
+          }
+        }
+        if (pixels.length > maxCompSize) maxCompSize = pixels.length;
+        comps.push({ pixels, minX, minY, maxX, maxY });
+      }
+
+      // Highlight ONLY disconnected dust / isolated background remnants; keep main character untouched
+      const chunkLimit = Math.min(2500, Math.floor(maxCompSize * 0.25));
+      for (const c of comps) {
+        if (c.pixels.length === maxCompSize || c.pixels.length > chunkLimit) continue;
+        const isTiny = c.pixels.length <= 60;
+        app.dustRegions.push({ minX: c.minX, minY: c.minY, maxX: c.maxX, maxY: c.maxY, isTiny, count: c.pixels.length });
+        for (const p of c.pixels) {
+          const pi = p * 4;
+          if (isTiny) {
+            vis[pi] = 255; vis[pi + 1] = 24; vis[pi + 2] = 90; vis[pi + 3] = 255;
+          } else {
+            vis[pi] = Math.round(vis[pi] * 0.3 + 255 * 0.7);
+            vis[pi + 1] = Math.round(vis[pi + 1] * 0.3 + 45 * 0.7);
+            vis[pi + 2] = Math.round(vis[pi + 2] * 0.3 + 100 * 0.7);
+            vis[pi + 3] = 255;
+          }
+        }
+      }
+      renderBufferToCanvas(vis, els.editCanvas);
+    } else {
+      renderBufferToCanvas(srcBuf, els.editCanvas);
+    }
+    drawOverlay(null);
+  }
+
+  function drawOverlay(hoverPt) {
+    const c = els.overlayCanvas;
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, c.width, c.height);
+
+    const z = app.zoom;
+    // 1px grid when zoom >= 4
+    if (app.showGrid && z >= 4) {
+      ctx.strokeStyle = 'rgba(128, 128, 128, 0.25)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let x = 0; x <= app.width; x++) {
+        ctx.moveTo(x * z + 0.5, 0);
+        ctx.lineTo(x * z + 0.5, c.height);
+      }
+      for (let y = 0; y <= app.height; y++) {
+        ctx.moveTo(0, y * z + 0.5);
+        ctx.lineTo(c.width, y * z + 0.5);
+      }
+      ctx.stroke();
+    }
+
+    // Highlight markers for isolated dust & remnants
+    if (app.highlightAlpha && !app.comparingOrig && app.dustRegions && app.dustRegions.length) {
+      ctx.save();
+      for (const r of app.dustRegions) {
+        const cx = ((r.minX + r.maxX + 1) / 2) * z;
+        const cy = ((r.minY + r.maxY + 1) / 2) * z;
+        const bw = (r.maxX - r.minX + 1) * z;
+        const bh = (r.maxY - r.minY + 1) * z;
+        if (r.isTiny) {
+          const rad = Math.max(10, Math.hypot(bw, bh) / 2 + 5);
+          ctx.strokeStyle = 'rgba(255, 36, 100, 0.95)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+          ctx.stroke();
+        } else {
+          ctx.strokeStyle = 'rgba(255, 70, 110, 0.9)';
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([4, 3]);
+          ctx.strokeRect(r.minX * z - 2, r.minY * z - 2, bw + 4, bh + 4);
+          ctx.setLineDash([]);
+        }
+      }
+      ctx.restore();
+    }
+
+    // 10px LINE margin guide
+    if (app.showMarginGuide && app.width > 20 && app.height > 20) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(244, 63, 94, 0.85)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([6, 4]);
+      ctx.strokeRect(10 * z + 0.5, 10 * z + 0.5, (app.width - 20) * z - 1, (app.height - 20) * z - 1);
+      ctx.restore();
+    }
+
+    // Comparing Original badge
+    if (app.comparingOrig) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(14, 165, 233, 0.9)';
+      ctx.fillRect(8, 8, 134, 24);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 12px "Segoe UI", sans-serif';
+      ctx.fillText('元画像を表示中 (Before)', 14, 24);
+      ctx.restore();
+    }
+
+    // Brush cursor guide
+    if (app.tool === 'rect' && app.isDrawing && rectStart && rectEnd) {
+      const x0 = Math.min(rectStart.x, rectEnd.x);
+      const y0 = Math.min(rectStart.y, rectEnd.y);
+      const x1 = Math.max(rectStart.x, rectEnd.x);
+      const y1 = Math.max(rectStart.y, rectEnd.y);
+      const rw = (x1 - x0 + 1) * z;
+      const rh = (y1 - y0 + 1) * z;
+      ctx.fillStyle = 'rgba(239, 68, 68, 0.25)';
+      ctx.fillRect(x0 * z, y0 * z, rw, rh);
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x0 * z + 0.5, y0 * z + 0.5, rw, rh);
+    } else if (hoverPt && app.tool !== 'pan' && !spaceDown) {
+      const { x, y } = hoverPt;
+      if (app.tool === 'magic' || app.tool === 'rect') {
+        ctx.strokeStyle = app.tool === 'rect' ? '#ef4444' : '#fbbf24';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(x * z + 0.5, y * z + 0.5, z, z);
+      } else {
+        const s = app.brushSize;
+        const r = Math.floor(s / 2);
+        const startX = x - r;
+        const startY = y - r;
+        ctx.strokeStyle = app.tool === 'restore' ? '#34d399' : '#ef4444';
+        ctx.lineWidth = 1.5;
+        if (app.squareBrush || s === 1) {
+          ctx.strokeRect(startX * z + 0.5, startY * z + 0.5, s * z, s * z);
+        } else {
+          ctx.beginPath();
+          ctx.arc((x + 0.5) * z, (y + 0.5) * z, (s / 2) * z, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+    }
+  }
+
+  // =========================================================
+  // 7. Editing Operations (1px Eraser, Magic Eraser, Restore, White Outline)
+  // =========================================================
+  function pushUndoEntries(entries) {
+    if (!entries || !entries.length) return;
+    app.undoStack.push({ entries });
+    if (app.undoStack.length > 40) app.undoStack.shift();
+    app.redoStack = [];
+    setDirty(true);
+    updateHistoryButtons();
+  }
+
+  function pushUndo(frameIdx, prevRgba, prevEdited = false) {
+    pushUndoEntries([{ frameIdx, rgba: prevRgba, edited: prevEdited }]);
+  }
+
+  function updateHistoryButtons() {
+    els.undoBtn.disabled = app.undoStack.length === 0;
+    els.redoBtn.disabled = app.redoStack.length === 0;
+  }
+
+  function undo() {
+    if (!app.undoStack.length) return;
+    const item = app.undoStack.pop();
+    const redoEntries = [];
+    for (const ent of item.entries) {
+      const f = app.frames[ent.frameIdx];
+      redoEntries.push({ frameIdx: ent.frameIdx, rgba: new Uint8ClampedArray(f.rgba), edited: f.edited });
+      f.rgba = ent.rgba;
+      f.edited = ent.edited;
+      updateThumb(ent.frameIdx);
+    }
+    app.redoStack.push({ entries: redoEntries });
+    selectFrame(item.entries[0].frameIdx);
+    updateHistoryButtons();
+  }
+
+  function redo() {
+    if (!app.redoStack.length) return;
+    const item = app.redoStack.pop();
+    const undoEntries = [];
+    for (const ent of item.entries) {
+      const f = app.frames[ent.frameIdx];
+      undoEntries.push({ frameIdx: ent.frameIdx, rgba: new Uint8ClampedArray(f.rgba), edited: f.edited });
+      f.rgba = ent.rgba;
+      f.edited = ent.edited;
+      updateThumb(ent.frameIdx);
+    }
+    app.undoStack.push({ entries: undoEntries });
+    selectFrame(item.entries[0].frameIdx);
+    updateHistoryButtons();
+  }
+
+  function applyBrushAt(x, y, clearedMask) {
+    const f = app.frames[app.currentIndex];
+    const rgba = f.rgba;
+    const orig = f.origRgba;
+    const w = app.width, h = app.height;
+    const s = app.brushSize;
+    const r = Math.floor(s / 2);
+    const radiusSq = (s / 2) * (s / 2);
+
+    for (let dy = 0; dy < s; dy++) {
+      for (let dx = 0; dx < s; dx++) {
+        const px = x - r + dx;
+        const py = y - r + dy;
+        if (px < 0 || px >= w || py < 0 || py >= h) continue;
+        if (!app.squareBrush && s > 1) {
+          const cx = dx - (s - 1) / 2;
+          const cy = dy - (s - 1) / 2;
+          if (cx * cx + cy * cy > radiusSq) continue;
+        }
+        const i = (py * w + px) * 4;
+        if (app.tool === 'eraser') {
+          if (rgba[i + 3] !== 0) {
+            rgba[i] = 0; rgba[i+1] = 0; rgba[i+2] = 0; rgba[i+3] = 0;
+          }
+          if (clearedMask) clearedMask[py * w + px] = 1;
+        } else if (app.tool === 'restore') {
+          rgba[i] = orig[i]; rgba[i+1] = orig[i+1]; rgba[i+2] = orig[i+2]; rgba[i+3] = orig[i+3];
+          if (clearedMask) clearedMask[py * w + px] = 1;
+        }
+      }
+    }
+  }
+
+  function drawLine(x0, y0, x1, y1, clearedMask) {
+    let dx = Math.abs(x1 - x0), sx = x0 < x1 ? 1 : -1;
+    let dy = -Math.abs(y1 - y0), sy = y0 < y1 ? 1 : -1;
+    let err = dx + dy;
+    while (true) {
+      applyBrushAt(x0, y0, clearedMask);
+      if (x0 === x1 && y0 === y1) break;
+      const e2 = 2 * err;
+      if (e2 >= dy) { err += dy; x0 += sx; }
+      if (e2 <= dx) { err += dx; y0 += sy; }
+    }
+  }
+
+  function magicEraseOnFrame(frameIdx, sx, sy) {
+    const f = app.frames[frameIdx];
+    const w = app.width, h = app.height;
+    const rgba = f.rgba;
+    const si = (sy * w + sx) * 4;
+    if (rgba[si + 3] === 0) return null;
+
+    const prev = new Uint8ClampedArray(rgba);
+    const prevEdited = f.edited;
+    const sr = rgba[si], sg = rgba[si+1], sb = rgba[si+2], sa = rgba[si+3];
+    const tol = app.tolerance;
+
+    const visited = new Uint8Array(w * h);
+    const cleared = new Uint8Array(w * h);
+    const queue = [sy * w + sx];
+    visited[sy * w + sx] = 1;
+    let count = 0;
+
+    while (queue.length > 0) {
+      const cur = queue.pop();
+      const ci = cur * 4;
+      rgba[ci] = 0; rgba[ci+1] = 0; rgba[ci+2] = 0; rgba[ci+3] = 0;
+      cleared[cur] = 1;
+      count++;
+
+      const cx = cur % w;
+      const cy = (cur / w) | 0;
+      const neighbors = [
+        cx > 0 ? cur - 1 : -1,
+        cx < w - 1 ? cur + 1 : -1,
+        cy > 0 ? cur - w : -1,
+        cy < h - 1 ? cur + w : -1
+      ];
+      for (const ni of neighbors) {
+        if (ni < 0 || visited[ni]) continue;
+        const nidx = ni * 4;
+        if (rgba[nidx + 3] < 20) continue;
+        const dr = Math.abs(rgba[nidx] - sr);
+        const dg = Math.abs(rgba[nidx+1] - sg);
+        const db = Math.abs(rgba[nidx+2] - sb);
+        const da = Math.abs(rgba[nidx+3] - sa);
+        if (dr <= tol && dg <= tol && db <= tol && da <= tol * 2) {
+          visited[ni] = 1;
+          queue.push(ni);
+        }
+      }
+    }
+
+    if (count > 0) {
+      if (els.shrinkMagicEdge && els.shrinkMagicEdge.checked) {
+        const toShrink = [];
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            const p = y * w + x;
+            if (cleared[p] || rgba[p * 4 + 3] === 0) continue;
+            const adjCleared =
+              (x > 0 && cleared[p - 1]) ||
+              (x < w - 1 && cleared[p + 1]) ||
+              (y > 0 && cleared[p - w]) ||
+              (y < h - 1 && cleared[p + w]);
+            if (adjCleared) toShrink.push(p);
+          }
+        }
+        for (const p of toShrink) {
+          const pi = p * 4;
+          rgba[pi] = 0; rgba[pi + 1] = 0; rgba[pi + 2] = 0; rgba[pi + 3] = 0;
+          cleared[p] = 1;
+          count++;
+        }
+      }
+      if (els.autoWhiteOutline.checked) {
+        addWhiteOutlineOnCleared(rgba, w, h, cleared);
+      }
+      f.edited = true;
+      updateThumb(frameIdx);
+      return { count, entry: { frameIdx, rgba: prev, edited: prevEdited } };
+    }
+    return null;
+  }
+
+  function applyMagicEraser(sx, sy) {
+    const indices = els.applyAllFrames.checked
+      ? app.frames.map((_, i) => i)
+      : [app.currentIndex];
+    const undoEntries = [];
+    let totalCount = 0;
+
+    for (const idx of indices) {
+      const res = magicEraseOnFrame(idx, sx, sy);
+      if (res) {
+        totalCount += res.count;
+        undoEntries.push(res.entry);
+      }
+    }
+    if (undoEntries.length > 0) {
+      pushUndoEntries(undoEntries);
+      renderMainCanvas();
+      showToast(els.applyAllFrames.checked
+        ? `全${undoEntries.length}フレームにマジック消し適用 (${totalCount}ドット)`
+        : `マジック消しゴム: ${totalCount} ドットを透過しました`);
+    }
+  }
+
+  function addWhiteOutlineOnCleared(rgba, w, h, clearedMask) {
+    const copy = new Uint8ClampedArray(rgba);
+    const ow = app.outlineWidth || 2;
+    const rad = ow + 0.2;
+    const fadeStart = Math.max(0.4, ow - 0.7);
+    const span = Math.ceil(ow);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const idx = y * w + x;
+        if (!clearedMask[idx]) continue;
+        let maxA = 0;
+        for (let dy = -span; dy <= span; dy++) {
+          for (let dx = -span; dx <= span; dx++) {
+            const dist = Math.hypot(dx, dy);
+            if (dist <= rad) {
+              const nx = x + dx, ny = y + dy;
+              if (nx >= 0 && nx < w && ny >= 0 && ny < h) {
+                const nIdx = ny * w + nx;
+                if (!clearedMask[nIdx]) {
+                  let a = copy[nIdx * 4 + 3] / 255;
+                  if (dist > fadeStart) a *= Math.max(0, Math.min(1, rad - dist));
+                  if (a > maxA) maxA = a;
+                }
+              }
+            }
+          }
+        }
+        if (maxA > 0.05) {
+          const p = idx * 4;
+          rgba[p] = 255; rgba[p+1] = 255; rgba[p+2] = 255;
+          rgba[p+3] = Math.min(255, Math.round(maxA * 255));
+        }
+      }
+    }
+  }
+
+  function addWhiteOutlineOnFrame(idx) {
+    const f = app.frames[idx];
+    const w = app.width, h = app.height;
+    const prev = new Uint8ClampedArray(f.rgba);
+    const prevEdited = f.edited;
+
+    // Only fill white outline inside pixels that were originally opaque (origRgba A > 20)
+    // and are now erased/transparent (rgba A === 0). Preserves original 2px outer outline!
+    const clearedMask = new Uint8Array(w * h);
+    let clearedCount = 0;
+    for (let i = 0; i < w * h; i++) {
+      if (f.origRgba[i * 4 + 3] > 20 && f.rgba[i * 4 + 3] === 0) {
+        clearedMask[i] = 1;
+        clearedCount++;
+      }
+    }
+    if (clearedCount === 0) return null;
+
+    addWhiteOutlineOnCleared(f.rgba, w, h, clearedMask);
+    f.edited = true;
+    updateThumb(idx);
+    return { frameIdx: idx, rgba: prev, edited: prevEdited };
+  }
+
+  function addWhiteOutlineWholeFrame(idx) {
+    const indices = els.applyAllFrames.checked
+      ? app.frames.map((_, i) => i)
+      : [idx];
+    const undoEntries = [];
+    for (const i of indices) {
+      const ent = addWhiteOutlineOnFrame(i);
+      if (ent) undoEntries.push(ent);
+    }
+    if (undoEntries.length > 0) {
+      pushUndoEntries(undoEntries);
+      renderMainCanvas();
+      showToast(els.applyAllFrames.checked
+        ? `${undoEntries.length}フレームの切り口に${app.outlineWidth}px白フチを補完しました`
+        : `消した切り口に${app.outlineWidth}px白フチを補完しました（既存フチは維持）`);
+    } else {
+      showToast('新しく消した箇所がないため、補完対象がありません');
+    }
+  }
+
+  function denoiseSmallDust() {
+    if (!app.frames.length) return;
+    const maxArea = Number(els.denoiseMaxArea.value) || 12;
+    const w = app.width, h = app.height;
+    const indices = els.applyAllFrames.checked
+      ? app.frames.map((_, i) => i)
+      : [app.currentIndex];
+    const undoEntries = [];
+    let totalRemovedPixels = 0;
+    let totalRemovedClusters = 0;
+
+    for (const fIdx of indices) {
+      const f = app.frames[fIdx];
+      const rgba = f.rgba;
+      const visited = new Uint8Array(w * h);
+      const toClear = [];
+      let clusters = 0;
+
+      for (let i = 0; i < w * h; i++) {
+        if (visited[i] || rgba[i * 4 + 3] === 0) continue;
+        const comp = [];
+        const queue = [i];
+        visited[i] = 1;
+        while (queue.length > 0) {
+          const cur = queue.pop();
+          comp.push(cur);
+          const cx = cur % w;
+          const cy = (cur / w) | 0;
+          for (let dy = -1; dy <= 1; dy++) {
+            const ny = cy + dy;
+            if (ny < 0 || ny >= h) continue;
+            for (let dx = -1; dx <= 1; dx++) {
+              if (dx === 0 && dy === 0) continue;
+              const nx = cx + dx;
+              if (nx < 0 || nx >= w) continue;
+              const ni = ny * w + nx;
+              if (!visited[ni] && rgba[ni * 4 + 3] > 0) {
+                visited[ni] = 1;
+                queue.push(ni);
+              }
+            }
+          }
+        }
+        if (comp.length <= maxArea) {
+          clusters++;
+          for (const p of comp) toClear.push(p);
+        }
+      }
+
+      if (toClear.length > 0) {
+        const prev = new Uint8ClampedArray(rgba);
+        const prevEdited = f.edited;
+        for (const p of toClear) {
+          const pi = p * 4;
+          rgba[pi] = 0; rgba[pi + 1] = 0; rgba[pi + 2] = 0; rgba[pi + 3] = 0;
+        }
+        f.edited = true;
+        updateThumb(fIdx);
+        undoEntries.push({ frameIdx: fIdx, rgba: prev, edited: prevEdited });
+        totalRemovedPixels += toClear.length;
+        totalRemovedClusters += clusters;
+      }
+    }
+
+    if (undoEntries.length > 0) {
+      pushUndoEntries(undoEntries);
+      renderMainCanvas();
+      showToast(els.applyAllFrames.checked
+        ? `全${undoEntries.length}フレームから孤立チリ ${totalRemovedClusters}箇所 (${totalRemovedPixels}ドット) を自動消去しました`
+        : `孤立チリ ${totalRemovedClusters}箇所 (${totalRemovedPixels}ドット) を自動消去しました`);
+    } else {
+      showToast(`${maxArea}px以下の孤立チリは見つかりませんでした`);
+    }
+  }
+
+  // =========================================================
+  // 8. Canvas Pointer Events
+  // =========================================================
+  function getCanvasPoint(e) {
+    const rect = els.editCanvas.getBoundingClientRect();
+    const x = Math.floor((e.clientX - rect.left) / app.zoom);
+    const y = Math.floor((e.clientY - rect.top) / app.zoom);
+    return {
+      x: Math.max(0, Math.min(app.width - 1, x)),
+      y: Math.max(0, Math.min(app.height - 1, y))
+    };
+  }
+
+  let strokeClearedMask = null;
+  let rectStart = null;
+  let rectEnd = null;
+  let isPanning = false;
+  let panStart = { x: 0, y: 0, scrollLeft: 0, scrollTop: 0 };
+  let spaceDown = false;
+
+  els.viewport.addEventListener('contextmenu', (e) => {
+    if (app.frames.length) e.preventDefault();
+  });
+
+  els.viewport.addEventListener('pointerdown', (e) => {
+    if (!app.frames.length) return;
+    // Pan with Pan tool, Space+LeftClick, MiddleClick (1), or RightClick (2)
+    if (app.tool === 'pan' || spaceDown || e.button === 1 || e.button === 2) {
+      e.preventDefault();
+      isPanning = true;
+      panStart = {
+        x: e.clientX,
+        y: e.clientY,
+        scrollLeft: els.viewport.scrollLeft,
+        scrollTop: els.viewport.scrollTop
+      };
+      els.viewport.setPointerCapture(e.pointerId);
+      els.editCanvas.style.cursor = 'grabbing';
+      return;
+    }
+  });
+
+  els.viewport.addEventListener('pointermove', (e) => {
+    if (!isPanning) return;
+    const dx = e.clientX - panStart.x;
+    const dy = e.clientY - panStart.y;
+    els.viewport.scrollLeft = panStart.scrollLeft - dx;
+    els.viewport.scrollTop = panStart.scrollTop - dy;
+  });
+
+  els.viewport.addEventListener('pointerup', (e) => {
+    if (!isPanning) return;
+    isPanning = false;
+    els.editCanvas.style.cursor = (app.tool === 'pan' || spaceDown) ? 'grab' : 'crosshair';
+  });
+
+  els.editCanvas.addEventListener('pointerdown', (e) => {
+    if (!app.frames.length || e.button !== 0) return;
+    if (app.tool === 'pan' || spaceDown) return;
+    const pt = getCanvasPoint(e);
+    if (app.tool === 'magic') {
+      applyMagicEraser(pt.x, pt.y);
+      return;
+    }
+    els.editCanvas.setPointerCapture(e.pointerId);
+    app.isDrawing = true;
+    app.currentSnapshot = new Uint8ClampedArray(app.frames[app.currentIndex].rgba);
+    if (app.tool === 'rect') {
+      rectStart = pt;
+      rectEnd = pt;
+      drawOverlay(pt);
+      return;
+    }
+    app.lastPt = pt;
+    strokeClearedMask = new Uint8Array(app.width * app.height);
+    applyBrushAt(pt.x, pt.y, strokeClearedMask);
+    renderMainCanvas();
+    drawOverlay(pt);
+  });
+
+  els.editCanvas.addEventListener('pointermove', (e) => {
+    if (!app.frames.length) return;
+    const pt = getCanvasPoint(e);
+    const rgba = app.frames[app.currentIndex].rgba;
+    const idx = (pt.y * app.width + pt.x) * 4;
+    if (app.tool === 'rect' && app.isDrawing && rectStart) {
+      rectEnd = pt;
+      const rw = Math.abs(rectEnd.x - rectStart.x) + 1;
+      const rh = Math.abs(rectEnd.y - rectStart.y) + 1;
+      els.coordInfo.textContent = `座標: (${pt.x}, ${pt.y}) | 矩形範囲: ${rw} × ${rh} px`;
+      drawOverlay(pt);
+      return;
+    }
+    els.coordInfo.textContent = `座標: (${pt.x}, ${pt.y}) | RGBA: (${rgba[idx]}, ${rgba[idx+1]}, ${rgba[idx+2]}, ${rgba[idx+3]})`;
+
+    if (app.isDrawing) {
+      drawLine(app.lastPt.x, app.lastPt.y, pt.x, pt.y, strokeClearedMask);
+      app.lastPt = pt;
+      renderMainCanvas();
+    }
+    drawOverlay(pt);
+  });
+
+  els.editCanvas.addEventListener('pointerup', (e) => {
+    if (!app.isDrawing) return;
+    app.isDrawing = false;
+    const allMode = els.applyAllFrames.checked;
+
+    if (app.tool === 'rect' && rectStart && rectEnd) {
+      const x0 = Math.min(rectStart.x, rectEnd.x);
+      const y0 = Math.min(rectStart.y, rectEnd.y);
+      const x1 = Math.max(rectStart.x, rectEnd.x);
+      const y1 = Math.max(rectStart.y, rectEnd.y);
+      const w = app.width, h = app.height;
+      const indices = allMode ? app.frames.map((_, i) => i) : [app.currentIndex];
+      const undoEntries = [];
+      let totalCount = 0;
+
+      for (const fIdx of indices) {
+        const f = app.frames[fIdx];
+        const prev = (fIdx === app.currentIndex) ? app.currentSnapshot : new Uint8ClampedArray(f.rgba);
+        const prevEdited = (fIdx === app.currentIndex) ? (f.edited) : f.edited;
+        const rgba = f.rgba;
+        const clearedMask = new Uint8Array(w * h);
+        let count = 0;
+        for (let y = y0; y <= y1; y++) {
+          for (let x = x0; x <= x1; x++) {
+            const i = (y * w + x) * 4;
+            if (rgba[i + 3] !== 0) {
+              rgba[i] = 0; rgba[i+1] = 0; rgba[i+2] = 0; rgba[i+3] = 0;
+              clearedMask[y * w + x] = 1;
+              count++;
+            }
+          }
+        }
+        if (count > 0) {
+          if (els.autoWhiteOutline.checked) {
+            addWhiteOutlineOnCleared(rgba, w, h, clearedMask);
+          }
+          undoEntries.push({ frameIdx: fIdx, rgba: prev, edited: prevEdited });
+          f.edited = true;
+          updateThumb(fIdx);
+          totalCount += count;
+        }
+      }
+
+      if (undoEntries.length > 0) {
+        pushUndoEntries(undoEntries);
+        showToast(allMode
+          ? `全${undoEntries.length}フレームに矩形消し適用 (${x1 - x0 + 1}×${y1 - y0 + 1})`
+          : `矩形消し: ${x1 - x0 + 1}×${y1 - y0 + 1} (${totalCount}ドット) を透過しました`);
+      }
+      rectStart = null;
+      rectEnd = null;
+      app.currentSnapshot = null;
+      renderMainCanvas();
+      return;
+    }
+
+    // Brush (eraser / restore)
+    const w = app.width, h = app.height;
+    if (allMode && strokeClearedMask) {
+      const undoEntries = [{ frameIdx: app.currentIndex, rgba: app.currentSnapshot, edited: app.frames[app.currentIndex].edited }];
+      if (app.tool === 'eraser' && els.autoWhiteOutline.checked) {
+        addWhiteOutlineOnCleared(app.frames[app.currentIndex].rgba, w, h, strokeClearedMask);
+      }
+      app.frames[app.currentIndex].edited = true;
+      updateThumb(app.currentIndex);
+
+      for (let fIdx = 0; fIdx < app.frames.length; fIdx++) {
+        if (fIdx === app.currentIndex) continue;
+        const f = app.frames[fIdx];
+        const prev = new Uint8ClampedArray(f.rgba);
+        const prevEdited = f.edited;
+        let changed = false;
+        for (let p = 0; p < w * h; p++) {
+          if (!strokeClearedMask[p]) continue;
+          const i = p * 4;
+          if (app.tool === 'eraser') {
+            if (f.rgba[i + 3] !== 0) {
+              f.rgba[i] = 0; f.rgba[i+1] = 0; f.rgba[i+2] = 0; f.rgba[i+3] = 0;
+              changed = true;
+            }
+          } else if (app.tool === 'restore') {
+            f.rgba[i] = f.origRgba[i]; f.rgba[i+1] = f.origRgba[i+1];
+            f.rgba[i+2] = f.origRgba[i+2]; f.rgba[i+3] = f.origRgba[i+3];
+            changed = true;
+          }
+        }
+        if (changed) {
+          if (app.tool === 'eraser' && els.autoWhiteOutline.checked) {
+            addWhiteOutlineOnCleared(f.rgba, w, h, strokeClearedMask);
+          }
+          f.edited = true;
+          updateThumb(fIdx);
+          undoEntries.push({ frameIdx: fIdx, rgba: prev, edited: prevEdited });
+        }
+      }
+      pushUndoEntries(undoEntries);
+      renderMainCanvas();
+      showToast(`全${undoEntries.length}フレームに一括適用しました`);
+    } else {
+      if (app.tool === 'eraser' && els.autoWhiteOutline.checked && strokeClearedMask) {
+        addWhiteOutlineOnCleared(app.frames[app.currentIndex].rgba, w, h, strokeClearedMask);
+        renderMainCanvas();
+      }
+      pushUndo(app.currentIndex, app.currentSnapshot, app.frames[app.currentIndex].edited);
+      app.frames[app.currentIndex].edited = true;
+      updateThumb(app.currentIndex);
+    }
+    app.currentSnapshot = null;
+    strokeClearedMask = null;
+  });
+
+  els.editCanvas.addEventListener('pointerleave', () => {
+    if (!app.isDrawing) drawOverlay(null);
+  });
+
+  // =========================================================
+  // 9. Controls & Shortcuts
+  // =========================================================
+  function setZoom(z) {
+    app.zoom = Math.max(1, Math.min(16, z));
+    els.zoomVal.textContent = `${app.zoom}x`;
+    renderMainCanvas();
+  }
+  function fitZoom() {
+    const vw = els.viewport.clientWidth - 60;
+    const vh = els.viewport.clientHeight - 60;
+    const z = Math.max(1, Math.min(8, Math.floor(Math.min(vw / app.width, vh / app.height))));
+    setZoom(z);
+  }
+  els.zoomInBtn.addEventListener('click', () => setZoom(app.zoom + 1));
+  els.zoomOutBtn.addEventListener('click', () => setZoom(app.zoom - 1));
+  els.zoomFitBtn.addEventListener('click', fitZoom);
+
+  els.viewport.addEventListener('wheel', (e) => {
+    if (!app.frames.length) return;
+    e.preventDefault();
+    setZoom(app.zoom + (e.deltaY < 0 ? 1 : -1));
+  }, { passive: false });
+
+  document.querySelectorAll('.tool-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      app.tool = btn.dataset.tool;
+      els.brushControls.style.display = (app.tool === 'magic' || app.tool === 'pan' || app.tool === 'rect') ? 'none' : 'block';
+      els.magicControls.style.display = app.tool === 'magic' ? 'block' : 'none';
+      els.editCanvas.style.cursor = app.tool === 'pan' ? 'grab' : 'crosshair';
+      drawOverlay(null);
+    });
+  });
+
+  function setBrushSize(s) {
+    app.brushSize = Math.max(1, Math.min(30, s));
+    els.brushSize.value = app.brushSize;
+    els.brushSizeVal.textContent = `${app.brushSize} px`;
+    document.querySelectorAll('.size-preset').forEach(b => {
+      b.classList.toggle('active', Number(b.dataset.size) === app.brushSize);
+    });
+  }
+  els.brushSize.addEventListener('input', (e) => setBrushSize(Number(e.target.value)));
+  document.querySelectorAll('.size-preset').forEach(b => {
+    b.addEventListener('click', () => setBrushSize(Number(b.dataset.size)));
+  });
+  els.squareBrush.addEventListener('change', (e) => { app.squareBrush = e.target.checked; });
+  els.tolerance.addEventListener('input', (e) => {
+    app.tolerance = Number(e.target.value);
+    els.toleranceVal.textContent = app.tolerance;
+  });
+  els.showGrid.addEventListener('change', (e) => {
+    app.showGrid = e.target.checked;
+    drawOverlay(null);
+  });
+
+  function syncMarginGuide(flag) {
+    app.showMarginGuide = !!flag;
+    els.showMarginGuide.checked = app.showMarginGuide;
+    els.marginGuideBtn.classList.toggle('toggle-active', app.showMarginGuide);
+    drawOverlay(null);
+  }
+  els.showMarginGuide.addEventListener('change', (e) => syncMarginGuide(e.target.checked));
+  els.marginGuideBtn.addEventListener('click', () => syncMarginGuide(!app.showMarginGuide));
+
+  function syncHighlightAlpha(flag) {
+    app.highlightAlpha = !!flag;
+    els.highlightAlpha.checked = app.highlightAlpha;
+    els.highlightAlphaBtn.classList.toggle('toggle-active', app.highlightAlpha);
+    renderMainCanvas();
+  }
+  els.highlightAlpha.addEventListener('change', (e) => syncHighlightAlpha(e.target.checked));
+  els.highlightAlphaBtn.addEventListener('click', () => syncHighlightAlpha(!app.highlightAlpha));
+
+  function setComparingOrig(flag) {
+    if (!app.frames.length) return;
+    if (app.comparingOrig === !!flag) return;
+    app.comparingOrig = !!flag;
+    els.compareOrigBtn.classList.toggle('compare-active', app.comparingOrig);
+    renderMainCanvas();
+  }
+  els.compareOrigBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); setComparingOrig(true); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => {
+    els.compareOrigBtn.addEventListener(ev, () => setComparingOrig(false));
+  });
+
+  function updateOutlineBtnLabel() {
+    els.addOutlineBtn.textContent = els.applyAllFrames.checked
+      ? `全フレームに${app.outlineWidth}px白フチを補完`
+      : `このフレームに${app.outlineWidth}px白フチを補完`;
+  }
+  document.querySelectorAll('.outline-width-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.outline-width-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      app.outlineWidth = Number(btn.dataset.ow) || 2;
+      updateOutlineBtnLabel();
+    });
+  });
+  els.denoiseBtn.addEventListener('click', denoiseSmallDust);
+
+  document.querySelectorAll('.swatch').forEach(sw => {
+    sw.addEventListener('click', () => {
+      document.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
+      sw.classList.add('active');
+      app.bgMode = sw.dataset.bg;
+      ['bg-checker', 'bg-line', 'bg-white', 'bg-gray', 'bg-dark', 'bg-pink', 'bg-mint'].forEach(c => {
+        els.canvasStage.classList.remove(c);
+        els.previewBox.classList.remove(c);
+      });
+      els.canvasStage.classList.add(`bg-${app.bgMode}`);
+      els.previewBox.classList.add(`bg-${app.bgMode}`);
+      buildFrameStrip();
+    });
+  });
+
+  els.undoBtn.addEventListener('click', undo);
+  els.redoBtn.addEventListener('click', redo);
+  els.applyAllFrames.addEventListener('change', () => {
+    updateOutlineBtnLabel();
+  });
+  els.addOutlineBtn.addEventListener('click', () => {
+    if (app.frames.length) addWhiteOutlineWholeFrame(app.currentIndex);
+  });
+  els.resetFrameBtn.addEventListener('click', () => {
+    if (!app.frames.length) return;
+    const f = app.frames[app.currentIndex];
+    pushUndo(app.currentIndex, new Uint8ClampedArray(f.rgba), f.edited);
+    f.rgba = new Uint8ClampedArray(f.origRgba);
+    f.edited = false;
+    renderMainCanvas();
+    updateThumb(app.currentIndex);
+    showToast('このフレームを初期状態に戻しました');
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.code === 'Space' && !e.repeat) {
+      if (document.activeElement?.tagName !== 'INPUT') {
+        e.preventDefault();
+        spaceDown = true;
+        if (!isPanning) els.editCanvas.style.cursor = 'grab';
+      }
+    }
+    const mod = e.ctrlKey || e.metaKey;
+    const key = e.key.toLowerCase();
+    if (mod && key === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
+    else if ((mod && key === 'y') || (mod && key === 'z' && e.shiftKey)) { e.preventDefault(); redo(); }
+    else if (e.key === '[') setBrushSize(app.brushSize - 1);
+    else if (e.key === ']') setBrushSize(app.brushSize + 1);
+    else if (e.key === 'ArrowLeft' && app.frames.length) selectFrame(Math.max(0, app.currentIndex - 1));
+    else if (e.key === 'ArrowRight' && app.frames.length) selectFrame(Math.min(app.frames.length - 1, app.currentIndex + 1));
+    else if (!mod && key === 'b' && !e.repeat && document.activeElement?.tagName !== 'INPUT') setComparingOrig(true);
+  });
+
+  document.addEventListener('keyup', (e) => {
+    if (e.code === 'Space') {
+      spaceDown = false;
+      if (!isPanning) els.editCanvas.style.cursor = app.tool === 'pan' ? 'grab' : 'crosshair';
+    }
+    if (e.key.toLowerCase() === 'b') {
+      setComparingOrig(false);
+    }
+  });
+
+  // =========================================================
+  // 10. Animation Preview, Resizer & Export
+  // =========================================================
+  const previewResizer = document.getElementById('previewResizer');
+  const previewSidebar = document.getElementById('previewSidebar');
+  let isResizingPreview = false;
+  let resizeStartX = 0;
+  let resizeStartW = 240;
+
+  previewResizer.addEventListener('pointerdown', (e) => {
+    isResizingPreview = true;
+    resizeStartX = e.clientX;
+    resizeStartW = previewSidebar.getBoundingClientRect().width;
+    previewResizer.classList.add('active');
+    previewResizer.setPointerCapture(e.pointerId);
+    document.body.style.cursor = 'ew-resize';
+  });
+
+  previewResizer.addEventListener('pointermove', (e) => {
+    if (!isResizingPreview) return;
+    const dx = resizeStartX - e.clientX;
+    const maxW = Math.min(720, window.innerWidth - 360);
+    const newW = Math.max(200, Math.min(maxW, resizeStartW + dx));
+    previewSidebar.style.width = `${Math.round(newW)}px`;
+  });
+
+  previewResizer.addEventListener('pointerup', () => {
+    if (!isResizingPreview) return;
+    isResizingPreview = false;
+    previewResizer.classList.remove('active');
+    document.body.style.cursor = '';
+  });
+
+  previewResizer.addEventListener('dblclick', () => {
+    previewSidebar.style.width = '';
+  });
+  function startPreviewLoop() {
+    clearTimeout(app.playTimer);
+    if (!app.frames.length) return;
+    els.previewCanvas.width = app.width;
+    els.previewCanvas.height = app.height;
+
+    const tick = () => {
+      if (!app.frames.length) return;
+      const f = app.frames[app.playFrame % app.frames.length];
+      renderBufferToCanvas(f.rgba, els.previewCanvas);
+      if (app.playing && app.frames.length > 1) {
+        const ms = Math.max(20, Math.round((f.delayNum / f.delayDen) * 1000));
+        app.playFrame = (app.playFrame + 1) % app.frames.length;
+        app.playTimer = setTimeout(tick, ms);
+      }
+    };
+    tick();
+  }
+
+  els.playToggleBtn.addEventListener('click', () => {
+    app.playing = !app.playing;
+    els.playToggleBtn.textContent = app.playing ? '⏸ 一時停止' : '▶ 再生';
+    if (app.playing) startPreviewLoop();
+    else clearTimeout(app.playTimer);
+  });
+
+  els.exportBtn.addEventListener('click', async () => {
+    if (!app.frames.length) return;
+    els.exportBtn.disabled = true;
+    els.exportBtn.textContent = '書き出し中...';
+    try {
+      const optimize = document.getElementById('optimizeSize').checked;
+      const blob = await encodeAPNG(app, optimize);
+      const kb = (blob.size / 1024).toFixed(1);
+      updateFileSizeEl(els.metaExportSize, blob.size);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const base = app.fileName.replace(/\.png$/i, '');
+      a.href = url;
+      a.download = `${base}_fixed.png`;
+      a.click();
+      URL.revokeObjectURL(url);
+      setDirty(false);
+      showToast(`書き出し完了 (${kb} KB)${blob.size > 1048576 ? ' ※1MB超過注意' : ''}`);
+    } catch (err) {
+      alert('書き出しエラー: ' + err.message);
+    } finally {
+      els.exportBtn.disabled = false;
+      setDirty(app.dirty);
+    }
+  });
+})();
+</script>
+</body>
+</html>
