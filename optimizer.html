@@ -1301,9 +1301,9 @@
           </div>
 
           <div class="opt-group">
-            <label class="opt-label">1MB以下への圧縮</label>
+            <label class="opt-label">1MB以下への圧縮 (絵文字は300KB)</label>
             <select class="opt-select" id="optCompress">
-              <option value="auto" selected>自動 (画質優先で1MB以下)</option>
+              <option value="auto" selected>自動 (画質優先で1MB以下 / 絵文字は300KB以下)</option>
               <option value="lossless">可逆圧縮のみ (劣化ゼロ)</option>
               <option value="256">256色パレット (高品質)</option>
               <option value="128">128色パレット (強圧縮)</option>
@@ -1725,7 +1725,14 @@
     function detectImageRole(width, height) {
       if (width === 240 && height === 240) return 'main';
       if (width === 96 && height === 74) return 'tab';
+      if (width === 180 && height === 180) return 'emoji';
       return 'sticker';
+    }
+
+    // File size limit per role (emoji: 300KB, others: 1MB) with safety margin
+    const MAX_EMOJI_BYTES = 300000; // 余裕を見た300KB安全基準 (300,000 bytes ≒ 293.0KB)
+    function getMaxBytesForRole(role) {
+      return role === 'emoji' ? MAX_EMOJI_BYTES : MAX_FILE_BYTES;
     }
 
     document.querySelectorAll('.qfilter-btn').forEach(btn => {
@@ -2038,6 +2045,13 @@
           text: '自動判別 (96×74)',
           cls: 'pill-ok'
         };
+      } else if (role === 'emoji') {
+        roleLabel = isStatic ? '絵文字' : 'アニメーション絵文字';
+        roleInfo = {
+          val: isStatic ? '絵文字 (静止画PNG)' : 'アニメーション絵文字 (APNG)',
+          text: '自動判別 (180×180)',
+          cls: 'pill-ok'
+        };
       } else {
         roleInfo = {
           val: isStatic ? '通常スタンプ (静止画PNG)' : '動くスタンプ (APNG)',
@@ -2048,11 +2062,13 @@
 
       // 1. File Size (<= 1,000,000 bytes safety margin for 1MB LINE limit)
       const sizeKB = (apng.size / 1024).toFixed(1);
-      const sizeOk = apng.size <= MAX_FILE_BYTES;
+      const maxBytes = getMaxBytesForRole(role);
+      const limitLabel = role === 'emoji' ? '300KB' : '1MB';
+      const sizeOk = apng.size <= maxBytes;
       if (!sizeOk) allPass = false;
       const sizeInfo = {
         val: `${sizeKB} KB (${apng.size.toLocaleString()} bytes)`,
-        text: sizeOk ? 'OK (1MB以内)' : '超過 (>1MB安全基準)',
+        text: sizeOk ? `OK (${limitLabel}以内)` : `超過 (>${limitLabel}安全基準)`,
         cls: sizeOk ? 'pill-ok' : 'pill-ng'
       };
 
@@ -2063,6 +2079,8 @@
         dimInfo = { val: dimVal, text: 'OK (メイン画像規格)', cls: 'pill-ok' };
       } else if (role === 'tab') {
         dimInfo = { val: dimVal, text: 'OK (タブ画像規格)', cls: 'pill-ok' };
+      } else if (role === 'emoji') {
+        dimInfo = { val: dimVal, text: 'OK (絵文字規格 180×180)', cls: 'pill-ok' };
       } else if (isStatic) {
         // Normal static LINE sticker: max 370 x 320
         const staticDimOk = apng.width <= 370 && apng.height <= 320;
@@ -2433,6 +2451,7 @@
 
       // 3. Compression Search to fit <= MAX_FILE_BYTES (1,000,000 bytes)
       const compressMode = optCompress.value;
+      const maxBytes = getMaxBytesForRole(origSpec.role); // emoji: 300KB, others: 1MB
       let cnum = 0; // 0 = lossless
       if (compressMode === '256') cnum = 256;
       else if (compressMode === '128') cnum = 128;
@@ -2442,7 +2461,7 @@
       if (compressMode === 'auto') {
         // Try lossless first
         const buf = encodeLineImage(processedFrames, targetW, targetH, 0, isStaticOptimize, delays, loopCount);
-        if (buf.byteLength <= MAX_FILE_BYTES) {
+        if (buf.byteLength <= maxBytes) {
           finalEncodedBuffer = buf;
         } else {
           // Binary search cnum between 256 and 16 to fit 1MB safety margin
@@ -2451,7 +2470,7 @@
             const mid = Math.floor((low + high) / 2);
             const testBuf = encodeLineImage(processedFrames, targetW, targetH, mid, isStaticOptimize, delays, loopCount);
 
-            if (testBuf.byteLength <= MAX_FILE_BYTES) {
+            if (testBuf.byteLength <= maxBytes) {
               bestBuf = testBuf;
               low = mid + 1; // try higher quality
             } else {
