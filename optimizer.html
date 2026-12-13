@@ -1824,6 +1824,76 @@
       initPlayer();
     }
 
+    // APNG frame compositor (spec-compliant replacement for UPNG.toRGBA8)
+    // UPNG.js 2.1.0 crashes when every frame uses dispose_op=PREVIOUS (frames[-1].dispose),
+    // so frames are composited here according to the APNG spec.
+    function compositeApngFrames(out) {
+      const w = out.width, h = out.height;
+      if (!out.tabs || out.tabs.acTL == null || !out.frames || out.frames.length === 0) {
+        return UPNG.toRGBA8(out);
+      }
+      if (out.frames[0].data == null) out.frames[0].data = out.data;
+
+      const len = w * h * 4;
+      let canvas = new Uint8Array(len); // output buffer starts fully transparent
+      const result = [];
+
+      for (let i = 0; i < out.frames.length; i++) {
+        const frm = out.frames[i];
+        const fx = frm.rect.x, fy = frm.rect.y, fw = frm.rect.width, fh = frm.rect.height;
+        const fdata = UPNG.toRGBA8.decodeImage(frm.data, fw, fh, out);
+
+        // Spec: dispose_op PREVIOUS on the first frame is treated as BACKGROUND
+        let dispose = frm.dispose;
+        if (i === 0 && dispose === 2) dispose = 1;
+        const saved = dispose === 2 ? canvas.slice(0) : null;
+
+        for (let y = 0; y < fh; y++) {
+          const cy = fy + y;
+          if (cy < 0 || cy >= h) continue;
+          for (let x = 0; x < fw; x++) {
+            const cx = fx + x;
+            if (cx < 0 || cx >= w) continue;
+            const si = (y * fw + x) * 4;
+            const di = (cy * w + cx) * 4;
+            if (frm.blend === 0) { // SOURCE: overwrite
+              canvas[di] = fdata[si]; canvas[di + 1] = fdata[si + 1];
+              canvas[di + 2] = fdata[si + 2]; canvas[di + 3] = fdata[si + 3];
+            } else { // OVER: alpha blend
+              const sa = fdata[si + 3] / 255;
+              if (sa === 0) continue;
+              if (sa === 1) {
+                canvas[di] = fdata[si]; canvas[di + 1] = fdata[si + 1];
+                canvas[di + 2] = fdata[si + 2]; canvas[di + 3] = 255;
+                continue;
+              }
+              const da = canvas[di + 3] / 255;
+              const oa = sa + da * (1 - sa);
+              for (let c = 0; c < 3; c++) {
+                canvas[di + c] = Math.round((fdata[si + c] * sa + canvas[di + c] * da * (1 - sa)) / oa);
+              }
+              canvas[di + 3] = Math.round(oa * 255);
+            }
+          }
+        }
+
+        result.push(canvas.slice(0).buffer);
+
+        if (dispose === 1) { // BACKGROUND: clear frame region to transparent
+          for (let y = 0; y < fh; y++) {
+            const cy = fy + y;
+            if (cy < 0 || cy >= h) continue;
+            const start = (cy * w + Math.max(0, fx)) * 4;
+            const end = (cy * w + Math.min(w, fx + fw)) * 4;
+            if (end > start) canvas.fill(0, start, end);
+          }
+        } else if (dispose === 2) { // PREVIOUS: restore state before this frame
+          canvas = saved;
+        }
+      }
+      return result;
+    }
+
     // Binary APNG Parser
     function parseApng(buffer, fileName, fileSize) {
       const bytes = new Uint8Array(buffer);
@@ -1881,7 +1951,7 @@
       try {
         if (window.UPNG) {
           upngData = UPNG.decode(buffer);
-          const rgbaFrames = UPNG.toRGBA8(upngData);
+          const rgbaFrames = compositeApngFrames(upngData);
           decodedFrames = rgbaFrames.map((rgbaBuf, i) => {
             const fc = frameControls[i] || { delayMs: (upngData.frames[i] && upngData.frames[i].delay) || 100 };
             return {
