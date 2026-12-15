@@ -1073,7 +1073,7 @@
       <div class="logo-icon">🎬</div>
       <div style="min-width:0;">
         <h1>LINEスタンプ・絵文字 APNG 一括チェック＆最適化ツール</h1>
-        <div class="subtitle">通常スタンプ (370×320) ・ 動くスタンプ (320×270) ・ アニメーション絵文字 (180×180) の審査規格チェック・ZIP一括最適化</div>
+        <div class="subtitle">通常スタンプ (370×320) ・ 動くスタンプ (320×270) ・ アニメーション絵文字 (180×180) ・ ポップアップスタンプ (最大480×480) の審査規格チェック・ZIP一括最適化</div>
       </div>
       <nav class="nav-links" aria-label="ツール切替">
         <a class="nav-link" href="index.html">🏠 トップ</a>
@@ -1136,7 +1136,7 @@
             <div class="dropzone-title">APNG / PNG または ZIP ファイルをここにドロップ</div>
             <div class="dropzone-desc">またはクリックして選択（複数ファイル・ZIP丸ごとの一括読み込みに対応）</div>
             <div class="dropzone-badge">
-              <span>●</span> 通常・動くスタンプ / アニメ絵文字 / 1MB・300KB / ZIP一括対応
+              <span>●</span> 通常・動く・ポップアップスタンプ / アニメ絵文字 / 1MB・300KB / ZIP一括対応
             </div>
           </div>
           <div class="preview-badge-layer" id="previewBadgeLayer" style="display: none;">
@@ -1273,7 +1273,7 @@
           <div class="opt-group">
             <label class="opt-label">目標再生時間 (合計)</label>
             <select class="opt-select" id="optTargetDuration">
-              <option value="auto" selected>自動 (最も近い整数秒: 1〜4秒)</option>
+              <option value="auto" selected>自動 (最も近い整数秒: 1〜4秒 / ポップアップは1〜3秒)</option>
               <option value="1">ちょうど 1 秒</option>
               <option value="2">ちょうど 2 秒</option>
               <option value="3">ちょうど 3 秒</option>
@@ -1284,7 +1284,7 @@
           <div class="opt-group">
             <label class="opt-label">ループ回数</label>
             <select class="opt-select" id="optLoopCount">
-              <option value="auto" selected>自動判定 (1〜4回)</option>
+              <option value="auto" selected>自動判定 (1〜4回 / ポップアップは1〜3回)</option>
               <option value="1">1 回 (ループなし)</option>
               <option value="2">2 回</option>
               <option value="3">3 回</option>
@@ -1356,7 +1356,7 @@
           <div class="usage-box">
             <strong>使い方・仕様:</strong>
             ・APNG / PNG / ZIP を画面にドロップして一括読み込み<br>
-            ・通常スタンプ(370×320) / 動くスタンプ(320×270) / アニメーション絵文字(180×180) / main・tab を自動判別<br>
+            ・通常スタンプ(370×320) / 動くスタンプ(320×270) / アニメーション絵文字(180×180) / ポップアップスタンプ(最大480×480) / main・tab を自動判別<br>
             ・ホイールで拡大/縮小、フレーム一覧クリックで一時停止確認<br>
             ・上部の「🚀 すべて一括最適化してZIP保存」で全画像をまとめて最適化
           </div>
@@ -1722,10 +1722,16 @@
       }
     }
 
-    function detectImageRole(width, height) {
+    function detectImageRole(width, height, isStatic) {
       if (width === 240 && height === 240) return 'main';
       if (width === 96 && height === 74) return 'tab';
       if (width === 180 && height === 180) return 'emoji';
+      // Popup sticker (APNG): max 480x480, one side must be 480
+      // (W=480 -> H>=320, H=480 -> W>=200)
+      if (!isStatic && (
+        (width === 480 && height >= 320 && height <= 480) ||
+        (height === 480 && width >= 200 && width <= 480)
+      )) return 'popup';
       return 'sticker';
     }
 
@@ -2022,8 +2028,11 @@
 
     // Spec evaluation (shared across Inspector, Queue, and Optimizer)
     function evaluateApngSpec(apng) {
-      const role = detectImageRole(apng.width, apng.height);
       const isStatic = !apng.isApng || apng.frames.length <= 1;
+      const role = detectImageRole(apng.width, apng.height, isStatic);
+      const isPopup = role === 'popup';
+      const maxSec = isPopup ? 3 : 4;   // popup: 1-3s / others: 1-4s
+      const maxLoops = isPopup ? 3 : 4; // popup: 1-3 loops / others: 1-4
       const isMainOrTabStatic = (role === 'main' || role === 'tab') && isStatic;
 
       let allPass = true;
@@ -2043,6 +2052,13 @@
         roleInfo = {
           val: isStatic ? 'タブ画像 (静止画PNG)' : 'タブ画像 (APNG)',
           text: '自動判別 (96×74)',
+          cls: 'pill-ok'
+        };
+      } else if (role === 'popup') {
+        roleLabel = 'ポップアップスタンプ';
+        roleInfo = {
+          val: 'ポップアップスタンプ (APNG)',
+          text: '自動判別 (最大480×480)',
           cls: 'pill-ok'
         };
       } else if (role === 'emoji') {
@@ -2081,6 +2097,8 @@
         dimInfo = { val: dimVal, text: 'OK (タブ画像規格)', cls: 'pill-ok' };
       } else if (role === 'emoji') {
         dimInfo = { val: dimVal, text: 'OK (絵文字規格 180×180)', cls: 'pill-ok' };
+      } else if (role === 'popup') {
+        dimInfo = { val: dimVal, text: 'OK (ポップアップ規格 最大480×480)', cls: 'pill-ok' };
       } else if (isStatic) {
         // Normal static LINE sticker: max 370 x 320
         const staticDimOk = apng.width <= 370 && apng.height <= 320;
@@ -2098,7 +2116,7 @@
           dimInfo = { val: dimVal, text: 'NG (長辺270px未満)', cls: 'pill-ng' };
           allPass = false;
         } else {
-          dimInfo = { val: dimVal, text: '超過 (最大320×270)', cls: 'pill-ng' };
+          dimInfo = { val: dimVal, text: '超過 (最大320×270 / ポップアップは一辺480px)', cls: 'pill-ng' };
           allPass = false;
         }
       }
@@ -2131,20 +2149,20 @@
       } else {
         // Animated sticker or animated main APNG
         const dur = apng.totalDurationSec;
-        const isIntegerSec = Math.abs(dur - Math.round(dur)) < 0.05 && (Math.round(dur) >= 1 && Math.round(dur) <= 4);
+        const isIntegerSec = Math.abs(dur - Math.round(dur)) < 0.05 && (Math.round(dur) >= 1 && Math.round(dur) <= maxSec);
         if (!isIntegerSec) allPass = false;
         durationInfo = {
           val: `${dur.toFixed(2)} 秒 (1ループ: ${(apng.totalLoopDurationMs / 1000).toFixed(2)}秒)`,
-          text: isIntegerSec ? `OK (${Math.round(dur)}秒)` : 'NG (1/2/3/4秒必須)',
+          text: isIntegerSec ? `OK (${Math.round(dur)}秒)` : (isPopup ? 'NG (1/2/3秒必須)' : 'NG (1/2/3/4秒必須)'),
           cls: isIntegerSec ? 'pill-ok' : 'pill-ng'
         };
 
         const loops = apng.numPlays === 0 ? '無限 (0)' : `${apng.numPlays} 回`;
-        const loopOk = apng.numPlays >= 1 && apng.numPlays <= 4;
+        const loopOk = apng.numPlays >= 1 && apng.numPlays <= maxLoops;
         if (!loopOk) allPass = false;
         loopInfo = {
           val: loops,
-          text: loopOk ? 'OK' : (apng.numPlays === 0 ? 'NG (無限ループ不可)' : 'NG (1〜4回必須)'),
+          text: loopOk ? 'OK' : (apng.numPlays === 0 ? 'NG (無限ループ不可)' : `NG (1〜${maxLoops}回必須)`),
           cls: loopOk ? 'pill-ok' : 'pill-ng'
         };
 
@@ -2380,9 +2398,10 @@
         if (targetH % 2 !== 0) targetH += 1;
       }
 
-      // Cap dimensions: static sticker max 370x320, animated sticker max 320x270
-      const maxW = (isStaticOptimize && origSpec.role === 'sticker') ? 370 : 320;
-      const maxH = (isStaticOptimize && origSpec.role === 'sticker') ? 320 : 270;
+      // Cap dimensions: static sticker max 370x320, popup max 480x480, animated sticker max 320x270
+      const isPopupOptimize = origSpec.role === 'popup';
+      const maxW = isPopupOptimize ? 480 : ((isStaticOptimize && origSpec.role === 'sticker') ? 370 : 320);
+      const maxH = isPopupOptimize ? 480 : ((isStaticOptimize && origSpec.role === 'sticker') ? 320 : 270);
       if (targetW > maxW || targetH > maxH) {
         const ratio = Math.min(maxW / targetW, maxH / targetH);
         targetW = Math.floor((targetW * ratio) / 2) * 2;
@@ -2397,19 +2416,21 @@
       let loopCount = 1;
 
       if (!isStaticOptimize) {
+        const maxSecOpt = isPopupOptimize ? 3 : 4;   // popup: up to 3s
+        const maxLoopsOpt = isPopupOptimize ? 3 : 4; // popup: up to 3 loops
         if (optTargetDuration.value === 'auto') {
-          targetTotalSec = Math.min(4, Math.max(1, Math.round(apng.totalDurationSec || 1)));
+          targetTotalSec = Math.min(maxSecOpt, Math.max(1, Math.round(apng.totalDurationSec || 1)));
         } else {
-          targetTotalSec = parseInt(optTargetDuration.value, 10);
+          targetTotalSec = Math.min(maxSecOpt, parseInt(optTargetDuration.value, 10));
         }
 
         if (optLoopCount.value === 'auto') {
-          loopCount = apng.numPlays >= 1 && apng.numPlays <= 4 ? apng.numPlays : 1;
+          loopCount = apng.numPlays >= 1 && apng.numPlays <= maxLoopsOpt ? apng.numPlays : 1;
           if (targetTotalSec % loopCount !== 0) {
             loopCount = 1;
           }
         } else {
-          loopCount = parseInt(optLoopCount.value, 10);
+          loopCount = Math.min(maxLoopsOpt, parseInt(optLoopCount.value, 10));
         }
       }
 
